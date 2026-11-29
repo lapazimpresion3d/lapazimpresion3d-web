@@ -16,7 +16,7 @@ function pintar(d){
  for(const [idx,cat] of a.categorias.entries()){
   const mods=Object.values(a.metadatos).filter(m=>m.categoria===idx&&m.minimo!==null);if(!mods.length)continue;
   const detalle=e("details");detalle.append(e("summary",cat+" ("+mods.length+")"));
-  for(const m of mods){const fila=e("fieldset");fila.append(e("legend",m.nombre+" · P"+m.minimo));campos[m.id]={};for(const [i,k] of p.CAMPOS.entries())campos[m.id][k]=campo(fila,etiquetas[i],d.borrador.modulos[m.id]?.[k]);detalle.append(fila);}form.append(detalle);
+  for(const m of mods){const fila=e("fieldset");fila.append(e("legend",m.nombre+" · Incluida desde P"+m.minimo));campos[m.id]={};for(const [i,k] of p.CAMPOS.entries())campos[m.id][k]=campo(fila,etiquetas[i],d.borrador.modulos[m.id]?.[k]);detalle.append(fila);}form.append(detalle);
  }
  const propuesta=p.recomendadas(a);
  function rellenar(reemplazar=false){
@@ -24,13 +24,13 @@ function pintar(d){
   const poner=(input,valor)=>{if(valor!=null&&(reemplazar||input.value==="")){input.value=(valor/100).toFixed(2);n++;}};
   poner(inicial,propuesta.minimos.inicial);poner(mensual,propuesta.minimos.mensual);
   for(const [id,fila] of Object.entries(campos))for(const [k,input] of Object.entries(fila))poner(input,propuesta.modulos[id]?.[k]);
-  estado.textContent=n+" campos cargados con la propuesta inicial. Revisa y guarda el borrador; no se ha publicado ni guardado automáticamente.";
+  estado.textContent=n+" campos cargados con la propuesta modular revisada. Revisa y guarda el borrador; no se ha publicado ni guardado automáticamente.";
  }
  const herramientas=e("div");herramientas.className="herramientas";
- const completar=e("button","Completar campos vacíos con tarifas recomendadas"),restaurar=e("button","Reemplazar por propuesta inicial");
+ const completar=e("button","Completar campos vacíos con tarifas recomendadas"),restaurar=e("button","Cargar propuesta modular revisada");
  completar.type=restaurar.type="button";
- completar.addEventListener("click",()=>rellenar(false));restaurar.addEventListener("click",()=>{if(confirm("¿Reemplazar los mínimos y las tarifas del editor por la propuesta inicial? Los precios publicados no cambian."))rellenar(true);});
- herramientas.append(completar,restaurar);form.prepend(e("p","Propuesta inicial revisable: $750 implementación y $149 mensual de mínimos; las funciones básicas conservan los valores acordados. Los restantes importes son sugerencias. Guarda el borrador antes de publicar."),herramientas);
+ completar.addEventListener("click",()=>rellenar(false));restaurar.addEventListener("click",()=>{if(confirm("¿Reemplazar los mínimos y las tarifas del editor por la propuesta modular revisada? Los precios publicados no cambian."))rellenar(true);});
+ herramientas.append(completar,restaurar);form.prepend(e("p","Propuesta modular revisada: $750 implementación y $149 mensual de mínimos. Cada módulo se suma o resta al paquete elegido, sin subir de paquete automáticamente. Se redujeron algunos complementos; revisa y guarda el borrador antes de publicar."),herramientas);
  if(d.version===0&&inicial.value===""&&mensual.value===""&&Object.values(campos).every(fila=>Object.values(fila).every(i=>i.value==="")))rellenar(false);
  const controles=e("div");controles.className="herramientas";const guardar=e("button","Guardar borrador"),publicar=e("button","Publicar tarifas"),retirar=e("button","Retirar publicación");for(const b of [guardar,publicar,retirar])b.type="button";retirar.disabled=!d.publicacion;controles.append(guardar,publicar,retirar);form.append(controles);
  function config(){return {minimos:{inicial:leer(inicial.value),mensual:leer(mensual.value)},modulos:Object.fromEntries(Object.entries(campos).map(([id,f])=>[id,Object.fromEntries(Object.entries(f).map(([k,v])=>[k,leer(v.value)]))]))};}

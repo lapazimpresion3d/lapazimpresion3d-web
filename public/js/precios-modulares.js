@@ -14,234 +14,44 @@ function validar(catalogo,config,publicar=false){
 }
 // Valores propuestos en pesos MXN; el motor almacena centavos.
 const RECOMENDADAS=Object.freeze({
- "historico-1": [
-  0,
-  0,
-  0,
-  0
- ],
- "historico-2": [
-  0,
-  0,
-  0,
-  0
- ],
- "historico-14": [
-  350,
-  25,
-  100,
-  10
- ],
- "historico-3": [
-  250,
-  25,
-  75,
-  10
- ],
- "historico-4": [
-  300,
-  25,
-  90,
-  10
- ],
- "historico-5": [
-  0,
-  0,
-  0,
-  0
- ],
- "historico-7": [
-  100,
-  10,
-  30,
-  5
- ],
- "historico-6": [
-  400,
-  40,
-  120,
-  12
- ],
- "historico-8": [
-  200,
-  20,
-  60,
-  6
- ],
- "historico-9": [
-  250,
-  25,
-  75,
-  8
- ],
- "historico-10": [
-  200,
-  20,
-  60,
-  6
- ],
- "clientes": [
-  300,
-  30,
-  90,
-  9
- ],
- "historico-12": [
-  350,
-  35,
-  105,
-  10
- ],
- "calendario-basico": [
-  200,
-  20,
-  60,
-  6
- ],
- "historico-16": [
-  350,
-  35,
-  105,
-  10
- ],
- "turismo-pasajeros": [
-  250,
-  25,
-  75,
-  8
- ],
- "historico-23": [
-  200,
-  20,
-  60,
-  6
- ],
- "historico-11": [
-  350,
-  35,
-  105,
-  10
- ],
- "turismo-espera": [
-  250,
-  25,
-  75,
-  8
- ],
- "historico-18": [
-  400,
-  40,
-  120,
-  12
- ],
- "historico-26": [
-  600,
-  60,
-  180,
-  18
- ],
- "caja": [
-  350,
-  35,
-  105,
-  10
- ],
- "historico-27": [
-  200,
-  20,
-  60,
-  6
- ],
- "historico-28": [
-  400,
-  40,
-  120,
-  12
- ],
- "almacenes": [
-  500,
-  50,
-  150,
-  15
- ],
- "historico-22": [
-  400,
-  40,
-  120,
-  12
- ],
- "historico-17": [
-  500,
-  50,
-  150,
-  15
- ],
- "historico-19": [
-  350,
-  35,
-  105,
-  10
- ],
- "historico-25": [
-  400,
-  40,
-  120,
-  12
- ],
- "calendario-avanzado": [
-  600,
-  60,
-  180,
-  18
- ],
- "historico-29": [
-  750,
-  75,
-  225,
-  23
- ],
- "recetas": [
-  500,
-  50,
-  150,
-  15
- ],
- "historico-34": [
-  500,
-  50,
-  150,
-  15
- ],
- "historico-30": [
-  600,
-  60,
-  180,
-  18
- ],
- "comisiones": [
-  400,
-  40,
-  120,
-  12
- ],
- "historico-31": [
-  350,
-  35,
-  105,
-  10
- ],
- "historico-33": [
-  600,
-  60,
-  180,
-  18
- ],
- "historico-32": [
-  750,
-  75,
-  225,
-  23
- ]
+ "historico-1":[0,0,0,0],
+ "historico-2":[0,0,0,0],
+ "historico-14":[350,25,100,10],
+ "historico-3":[250,25,75,10],
+ "historico-4":[300,25,90,10],
+ "historico-5":[0,0,0,0],
+ "historico-7":[100,10,30,5],
+ "historico-6":[400,40,120,12],
+ "historico-8":[150,15,45,5],
+ "historico-9":[250,25,75,8],
+ "historico-10":[150,15,45,5],
+ "clientes":[300,30,90,9],
+ "historico-12":[350,35,105,10],
+ "calendario-basico":[200,20,60,6],
+ "historico-16":[350,35,105,10],
+ "turismo-pasajeros":[200,20,60,6],
+ "historico-23":[150,15,45,5],
+ "historico-11":[350,35,105,10],
+ "turismo-espera":[250,25,75,8],
+ "historico-18":[300,30,90,9],
+ "historico-26":[600,60,180,18],
+ "caja":[300,30,90,9],
+ "historico-27":[150,15,45,5],
+ "historico-28":[400,40,120,12],
+ "almacenes":[400,40,120,12],
+ "historico-22":[400,40,120,12],
+ "historico-17":[500,50,150,15],
+ "historico-19":[350,35,105,10],
+ "historico-25":[400,40,120,12],
+ "calendario-avanzado":[500,50,150,15],
+ "historico-29":[650,65,195,20],
+ "recetas":[400,40,120,12],
+ "historico-34":[350,35,105,10],
+ "historico-30":[600,60,180,18],
+ "comisiones":[350,35,105,10],
+ "historico-31":[350,35,105,10],
+ "historico-33":[500,50,150,15],
+ "historico-32":[650,65,195,20]
 });
 function recomendadas(catalogo){
  const modulos={};
@@ -251,17 +61,21 @@ function recomendadas(catalogo){
  }
  return {minimos:{inicial:75000,mensual:14900},modulos};
 }
-// Referencia independiente del paquete inicial: menor distancia, empate P inferior.
-function paqueteTarifario(catalogo,paquete,giro,funciones){
- if(!Object.hasOwn(catalogo.planes,paquete))return "a-medida";
- const elegidas=new Set(catalogo.completar(funciones));
- let mejor=paquete,distancia=Infinity;
- for(const k of Object.keys(catalogo.planes)){
-  const base=new Set(catalogo.funcionesPorGiro(k,giro));
-  const d=[...elegidas].filter(n=>!base.has(n)).length+[...base].filter(n=>!elegidas.has(n)).length;
-  if(d<distancia){mejor=k;distancia=d;}
- }
- return mejor;
+// El cliente conserva su paquete inicial. Las alternativas son voluntarias.
+function paqueteTarifario(catalogo,paquete){
+ return Object.hasOwn(catalogo.planes,paquete)?paquete:"a-medida";
+}
+function alternativas(catalogo,giro,funciones,total,paquete){
+ if(!total)return [];
+ const elegidas=catalogo.completar(funciones);
+ return Object.entries(catalogo.planes).filter(([k])=>k!==paquete).flatMap(([k,plan])=>{
+  const base=catalogo.funcionesPorGiro(k,giro);
+  if(base.some(n=>["externa","personalizado","adaptacion"].includes(catalogo.estadoFuncion(n,giro))))return [];
+  if(!elegidas.every(n=>base.includes(n)||(n==="Inventario básico"&&base.includes("Inventario avanzado"))))return [];
+  const i=plan.implementacionReferencia,m=plan.mensualidadReferencia;
+  if(i>total.inicial||m>total.mensual||(i===total.inicial&&m===total.mensual))return [];
+  return [{paquete:k,inicial:i,mensual:m,ahorro_inicial:total.inicial-i,ahorro_mensual:total.mensual-m,adicionales:base.filter(n=>!elegidas.includes(n))}];
+ }).sort((a,b)=>a.inicial-b.inicial||a.mensual-b.mensual);
 }
 function estimar(catalogo,publicacion,paquete,giro,funciones){
  const tarifario=paqueteTarifario(catalogo,paquete,giro,funciones);
@@ -283,31 +97,19 @@ function estimar(catalogo,publicacion,paquete,giro,funciones){
  }
  const razones=[];
  if(!base)razones.push("Proyecto sin paquete inicial.");
- if(!giro||giro==="otro")razones.push("El giro requiere revisión.");
+ if(!giro||!Object.hasOwn(catalogo.giros,giro)||giro==="otro")razones.push("El giro requiere revisión.");
  if(especiales.length)razones.push("Adaptaciones o integraciones sujetas a cotización.");
  if(faltantes.length)razones.push("Hay ajustes sin tarifa publicada.");
- if(!catalogo.completar(funciones).length)razones.push("Selecciona al menos una función.");
- let minimo=null,total=null,ajuste_paquetes=null;
+ if(catalogo.completar(funciones).length===0)razones.push("Selecciona al menos una función.");
+ let minimo=null,total=null;
  if(!razones.length&&base){
   // No alterar las tarifas estándar; los mínimos solo aplican al personalizar.
   if(lineas.length&&vigente){minimo={inicial:Math.max(0,config.minimos.inicial-inicial),mensual:Math.max(0,config.minimos.mensual-mensual)};inicial+=minimo.inicial;mensual+=minimo.mensual;}
-  // Límites por paquetes comparables, ignorando alcances idénticos más caros.
-  if(lineas.length&&vigente){
-   const seleccion=new Set(catalogo.completar(funciones)),vistos=new Set();
-   let pisoI=0,pisoM=0,topeI=Infinity,topeM=Infinity;
-   for(const [k,plan] of Object.entries(catalogo.planes)){
-    const baseG=catalogo.funcionesPorGiro(k,giro),firma=JSON.stringify([...baseG].sort());if(vistos.has(firma))continue;vistos.add(firma);
-    if(baseG.every(n=>seleccion.has(n))){pisoI=Math.max(pisoI,plan.implementacionReferencia);pisoM=Math.max(pisoM,plan.mensualidadReferencia);}
-    if([...seleccion].every(n=>baseG.includes(n))){topeI=Math.min(topeI,plan.implementacionReferencia);topeM=Math.min(topeM,plan.mensualidadReferencia);}
-   }
-   if(config.minimos.inicial>topeI||config.minimos.mensual>topeM||pisoI>topeI||pisoM>topeM)razones.push("Los mínimos y paquetes comparables requieren revisión.");
-   else {const i=Math.min(topeI,Math.max(pisoI,inicial)),m=Math.min(topeM,Math.max(pisoM,mensual));ajuste_paquetes={inicial:i-inicial,mensual:m-mensual};inicial=i;mensual=m;}
-  }
   const iva=n=>Math.floor((n*16+50)/100);
   if(!razones.length&&inicial>=0&&mensual>=0&&inicial<=100000000&&mensual<=100000000)total={inicial,mensual,iva_inicial:iva(inicial),iva_mensual:iva(mensual),total_inicial:inicial+iva(inicial),total_mensual:mensual+iva(mensual)};
   else if(!razones.length)razones.push("El importe requiere revisión.");
  }
- return {version,paquete_base:paquete,paquete_tarifario:tarifario,paquete_recomendado:c.paqueteRecomendado,funciones:catalogo.completar(funciones),base,lineas,faltantes,especiales,minimo,ajuste_paquetes,total,razones,personalizada:c.personalizada};
+ return {version,paquete_base:paquete,paquete_tarifario:tarifario,paquete_recomendado:c.paqueteRecomendado,funciones:catalogo.completar(funciones),base,lineas,faltantes,especiales,minimo,total,razones,alternativas:alternativas(catalogo,giro,funciones,total,paquete),modelo:2,personalizada:c.personalizada};
 }
 function moneda(n){return new Intl.NumberFormat("es-MX",{style:"currency",currency:"MXN"}).format(n/100);}
 const api=Object.freeze({CAMPOS,vacia,validar,recomendadas,paqueteTarifario,estimar,moneda});

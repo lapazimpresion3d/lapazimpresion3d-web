@@ -53,19 +53,23 @@ function pintarEstimacion(){
  const e=estimacionActual(),box=document.getElementById('estimacion-modular-web'),m=LP_PRECIOS_MODULARES.moneda;
  const nodo=(tag,txt)=>{const n=document.createElement(tag);n.textContent=txt;return n;};
  box.replaceChildren(nodo('h3','Estimación por funcionalidades'));
- if(e.base)box.append(nodo('p','Paquete tarifario de referencia: '+planesCotizacion[e.paquete_tarifario||e.paquete_base].nombre+' · '+m(e.base.inicial)+' inicial / '+m(e.base.mensual)+' mensual, antes de IVA.'));
- if(e.paquete_tarifario!==e.paquete_base&&e.base)box.append(nodo('p','Se usa el paquete más cercano a tus funciones para que la estimación no dependa del punto de partida.'));
+ if(e.base)box.append(nodo('p','Paquete base elegido: '+planesCotizacion[e.paquete_tarifario||e.paquete_base].nombre+' · '+m(e.base.inicial)+' inicial / '+m(e.base.mensual)+' mensual, antes de IVA.'));
  if(e.lineas.length){const lista=document.createElement('ul');for(const l of e.lineas)lista.append(nodo('li',(l.tipo==='agregar'?'+ ':'− ')+l.nombre+' — '+(l.inicial===null?'Sujeto a cotización':m(l.inicial)+' inicial / '+m(l.mensual)+' mensual')));box.append(lista);}
  if(e.minimo&&(e.minimo.inicial||e.minimo.mensual))box.append(nodo('p','Ajuste a mínimos configurados: '+m(e.minimo.inicial)+' inicial / '+m(e.minimo.mensual)+' mensual.'));
- if(e.ajuste_paquetes&&(e.ajuste_paquetes.inicial||e.ajuste_paquetes.mensual))box.append(nodo('p','Ajuste por paquetes comparables: '+m(e.ajuste_paquetes.inicial)+' inicial / '+m(e.ajuste_paquetes.mensual)+' mensual.'));
  box.append(nodo('strong',textoEstimacion(e)));
+ if(e.paquete_recomendado!==e.paquete_base&&planesCotizacion[e.paquete_recomendado])box.append(nodo('p','Nivel de funciones de referencia: '+planesCotizacion[e.paquete_recomendado].nombre+'. No es necesario contratar ese paquete.'));
+ for(const alt of e.alternativas||[]){
+   const grupo=document.createElement('div');grupo.className='ayuda-cotizacion';
+   grupo.append(nodo('strong','Alternativa opcional: '+planesCotizacion[alt.paquete].nombre),nodo('p','Incluye las funciones elegidas. '+m(alt.inicial)+' inicial / '+m(alt.mensual)+' mensual antes de IVA. Ahorro: '+m(alt.ahorro_inicial)+' inicial / '+m(alt.ahorro_mensual)+' mensual.'));
+   const boton=nodo('button','Elegir paquete completo');boton.type='button';boton.addEventListener('click',()=>{if(confirm('¿Cambiar al paquete completo? Se cargará su selección estándar.'))seleccionarPaquete(alt.paquete);});grupo.append(boton);box.append(grupo);
+ }
  if(e.razones.length)box.append(nodo('p',e.razones.join(' ')));
  box.append(nodo('p','Referencia no vinculante; dominio, productos físicos, servicios externos y alcance especial se cotizan por separado. No genera cobro.'));
 }
 
 function actualizarFunciones() {
   const plan = planesCotizacion[claveActiva];
-  incluidas = new Set([...(coberturas.get(claveActiva)||[])].filter(n=>!['externa','personalizado','adaptacion'].includes(LP_ORIENTACION_WEB.estadoFuncion(n,giroActivo))));
+  incluidas = new Set(LP_ORIENTACION_WEB.funcionesPorGiro(paqueteBase,giroActivo));
   for (const radio of radiosPaquete) {
     radio.checked = radio.value === claveActiva;
     radio.closest('tr').classList.toggle('paquete-seleccionado',radio.checked);
@@ -84,7 +88,7 @@ function actualizarFunciones() {
     const minimo = nivelMinimo ? ordenPaquetes[nivelMinimo-1] : null;
     const etiqueta = opcion.querySelector('.nivel-funcion');
     const estado=LP_ORIENTACION_WEB.estadoFuncion(campo.value,giroActivo);
-    etiqueta.textContent = ['externa','personalizado','adaptacion'].includes(estado)?(minimo?'Desde P'+(ordenPaquetes.indexOf(minimo)+1)+' · ':'')+({externa:'Integración externa',personalizado:'Desarrollo personalizado',adaptacion:'Adaptación al giro'})[estado]+' · Sujeto a cotización':(minimo?'Desde P'+(ordenPaquetes.indexOf(minimo)+1):'Sujeto a cotización')+(estado==='demo'?' · Disponible en demostración; implementación según propuesta':' · Alcance comercial según propuesta');
+    etiqueta.textContent = ['externa','personalizado','adaptacion'].includes(estado)?(minimo?'Incluida originalmente desde P'+(ordenPaquetes.indexOf(minimo)+1)+' · ':'')+({externa:'Integración externa',personalizado:'Desarrollo personalizado',adaptacion:'Adaptación al giro'})[estado]+' · Sujeto a cotización':(minimo?'Incluida originalmente desde P'+(ordenPaquetes.indexOf(minimo)+1):'Sujeto a cotización')+(estado==='demo'?' · Disponible en demostración; implementación según propuesta':' · Alcance comercial según propuesta');
     const meta=LP_ORIENTACION_WEB.metadatos[campo.value],fila=publicacionTarifas?.config?.modulos?.[meta?.id],tipo=baseModular.has(campo.value)?'retirar':'agregar';
     if(fila&&!['externa','personalizado','adaptacion'].includes(estado)){
       const i=fila[tipo+'_inicial'],m=fila[tipo+'_mensual'];
@@ -94,21 +98,21 @@ function actualizarFunciones() {
   }
   resumenPaquete.hidden = !plan;
   if (plan) {
-    document.getElementById('nombre-paquete-web').textContent = plan.nombre;
-    document.getElementById('precio-paquete-web').textContent = (configuracion.personalizada?'Referencia del paquete sugerido: ':'')+plan.precio;
+    document.getElementById('nombre-paquete-web').textContent = plan.nombre+(configuracion.personalizada?' personalizado':'');
+    document.getElementById('precio-paquete-web').textContent = (configuracion.personalizada?'Precio base: ':'')+plan.precio;
     document.getElementById('alcance-paquete-web').textContent = LP_ORIENTACION_WEB.alcancePorGiro(claveActiva,giroActivo);
     document.getElementById('ficha-paquete-web').href = 'paquetes-web.html#' + claveActiva;
   }
   document.getElementById('leyenda-funciones-web').textContent = 'Características y funciones del proyecto';
   document.getElementById('titulo-funciones-plan').hidden = false;
-  document.getElementById('titulo-funciones-plan').textContent = plan ? 'Funciones de ' + plan.nombre : 'Funciones del proyecto a medida';
+  document.getElementById('titulo-funciones-plan').textContent = plan ? 'Funciones de ' + plan.nombre + (configuracion.personalizada?' personalizado':'') : 'Funciones del proyecto a medida';
   const conteo = document.getElementById('conteo-funciones-plan');
   conteo.hidden = false;
   const extras = seleccionadas.filter(v=>!funcionesCatalogo.has(v)||['externa','personalizado','adaptacion'].includes(LP_ORIENTACION_WEB.estadoFuncion(v,giroActivo)));
   conteo.textContent = seleccionadas.length + ' de ' + opcionesWeb.length + ' funciones seleccionadas.' + (extras.length ? ' ' + extras.length + ' función adicional sujeta a cotización.' : '');
-  document.getElementById('estado-paquete-web').textContent = (plan ? plan.nombre + ' · ' + plan.precio : 'Proyecto a medida · bajo cotización') + (extras.length ? ' · incluye opciones sujetas a cotización' : '');
+  document.getElementById('estado-paquete-web').textContent = (plan ? plan.nombre + (configuracion.personalizada?' personalizado':'') + ' · base ' + plan.precio : 'Proyecto a medida · bajo cotización') + (extras.length ? ' · incluye opciones sujetas a cotización' : '');
   const ajuste=document.getElementById('ajuste-precio-web');
-  ajuste.textContent=configuracion.personalizada?'Configuración personalizada · '+configuracion.agregadas.length+' añadidas, '+configuracion.retiradas.length+' retiradas respecto al paquete inicial. Implementación y mensualidad finales sujetas a cotización según módulos, adaptaciones y alcance.':'Configuración estándar sugerida · tarifas publicadas como referencia.';
+  ajuste.textContent=configuracion.personalizada?'Configuración personalizada · '+configuracion.agregadas.length+' añadidas, '+configuracion.retiradas.length+' retiradas respecto al paquete inicial. Implementación y mensualidad finales sujetas a cotización según módulos, adaptaciones y alcance.':'Configuración estándar · tarifas publicadas como referencia.';
   document.getElementById('estado-paquete-web').textContent += configuracion.personalizada?' · Precio final personalizado por cotizar':'';
   const aviso = document.getElementById('aviso-ajuste-paquete');
   aviso.textContent = avisoAjuste;
@@ -139,22 +143,19 @@ function editarFuncion(campo) {
   for(const o of opcionesWeb){const input=o.querySelector('input');input.checked=elegidas.has(input.value);}
   const agregadas=despues.filter(n=>!antes.includes(n)),retiradas=antes.filter(n=>!elegidas.has(n));
   avisoAjuste=(agregadas.length?'Requisitos añadidos: '+agregadas.join(', ')+'. ':'')+(retiradas.length?'Funciones dependientes o niveles sustituidos: '+retiradas.join(', ')+'.':'');
-  if (!modoMedida) {
-    const anterior = claveActiva;
-    claveActiva = recomendarPaquete(camposSeleccionados());
-    if (anterior !== claveActiva) avisoAjuste += ' Paquete sugerido actualizado a ' + (planesCotizacion[claveActiva]?.nombre || 'Proyecto a medida') + ' según tus funciones.';
-  }
+  // El paquete seleccionado no cambia cuando se agregan o retiran funciones.
+  if(!modoMedida){const sugerido=recomendarPaquete(camposSeleccionados());if(sugerido!==paqueteBase&&planesCotizacion[sugerido])avisoAjuste+=' Nivel de referencia '+planesCotizacion[sugerido].nombre+'; se conserva el paquete elegido.';}
   actualizarFunciones();
 }
 formularioWeb.addEventListener('change', evento => {
   if (evento.target?.name === 'funciones') editarFuncion(evento.target);
-  if (evento.target?.name === 'giro') {const nuevo=LP_ORIENTACION_WEB.giroDesdeTexto(evento.target.value);if(nuevo!==giroActivo){const previo=giroActivo;giroActivo=nuevo;if(!previo&&!seleccionEditada&&!modoMedida){seleccionarPaquete(paqueteBase);}else{if(!modoMedida)claveActiva=recomendarPaquete(camposSeleccionados());avisoAjuste='Se conservaron tus selecciones. Las funciones de otro giro se indican como adaptaciones; revisa las recomendaciones.';actualizarFunciones();}}}
+  if (evento.target?.name === 'giro') {const nuevo=LP_ORIENTACION_WEB.giroDesdeTexto(evento.target.value);if(nuevo!==giroActivo){const previo=giroActivo;giroActivo=nuevo;if(!previo&&!seleccionEditada&&!modoMedida){seleccionarPaquete(paqueteBase);}else{avisoAjuste='Se conservaron el paquete elegido y tus selecciones. Las funciones de otro giro se indican como adaptaciones.';actualizarFunciones();}}}
 });
 for (const radio of radiosPaquete) {
-  radio.addEventListener('change',()=>seleccionarPaquete(radio.value));
+  radio.addEventListener('change',()=>{if(seleccionEditada&&radio.value!==paqueteBase&&!confirm('¿Cambiar de paquete? Se cargarán sus funciones estándar.')){actualizarFunciones();return;}seleccionarPaquete(radio.value);});
   radio.closest('tr').addEventListener('click', evento => {
     if (evento.target.closest('label, input')) return;
-    if (!radio.checked) seleccionarPaquete(radio.value);
+    if (!radio.checked&&(!seleccionEditada||confirm('¿Cambiar de paquete? Se cargarán sus funciones estándar.'))) seleccionarPaquete(radio.value);
   });
 }
 window.addEventListener('pageshow', actualizarFunciones);
@@ -201,9 +202,9 @@ formularioWeb.addEventListener('submit', (evento) => {
     `Negocio: ${datosPendientes.negocio}`,
     `Giro: ${datosPendientes.giro}`,
     `Paquete de interés: ${datosPendientes.paquete || "Proyecto a medida / sin definir"}`,
-    `Paquete recomendado: ${planesCotizacion[recomendarPaquete(datosPendientes.funciones)]?.nombre || "Proyecto a medida"}`,
+    `Nivel de funciones de referencia: ${planesCotizacion[recomendarPaquete(datosPendientes.funciones)]?.nombre || "Proyecto a medida"}`,
     `Paquete inicial: ${datosPendientes.paquete_base || "Proyecto a medida"}`,
-    `Paquete tarifario de referencia: ${planesCotizacion[estimacionActual().paquete_tarifario]?.nombre || "Proyecto a medida"}`,
+    `Paquete base para el cálculo: ${planesCotizacion[estimacionActual().paquete_tarifario]?.nombre || "Proyecto a medida"}`,
     `Funciones añadidas: ${configuracion.agregadas.join('; ') || 'Ninguna'}`,
     `Funciones retiradas: ${configuracion.retiradas.join('; ') || 'Ninguna'}`,
     `Estimación económica: ${textoEstimacion(estimacionActual())}`,
