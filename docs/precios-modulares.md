@@ -7,3 +7,6 @@ La publicación exige al menos un par de importes inicial/mensual completo y los
 
 ## Propuesta inicial editable
 El primer acceso a un borrador intacto rellena localmente 154 campos: mínimos $750/$149 y cuatro tarifas de los 38 módulos. No guarda ni publica sin acción del administrador. Los botones completan solo vacíos (cero cuenta como definido) o reemplazan previa confirmación. Valores de P1 acordados; P2-P4 sugeridos, sin IVA. Traducción de textos y adaptaciones se cotizan por separado.
+
+## Referencia coherente por selección
+El motor selecciona una referencia canónica para configuraciones con paquete inicial: menor distancia de módulos, empate a favor del paquete inferior. Si dos paquetes ofrecen la misma selección efectiva se utiliza el inferior; adaptación sigue bajo revisión. Se mantienen los precios estándar distintos y el modo a medida bajo cotización. Se aplican límites por paquetes completos contenidos o que cubren la selección; los ajustes aparecen desglosados. No se garantiza que cada cambio aislado mantenga exactamente el incremento nominal al cambiar de referencia. Versiones históricas no se recalculan.

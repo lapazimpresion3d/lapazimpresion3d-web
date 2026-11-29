@@ -53,9 +53,11 @@ function pintarEstimacion(){
  const e=estimacionActual(),box=document.getElementById('estimacion-modular-web'),m=LP_PRECIOS_MODULARES.moneda;
  const nodo=(tag,txt)=>{const n=document.createElement(tag);n.textContent=txt;return n;};
  box.replaceChildren(nodo('h3','Estimación por funcionalidades'));
- if(e.base)box.append(nodo('p','Paquete inicial: '+planesCotizacion[e.paquete_base].nombre+' · '+m(e.base.inicial)+' inicial / '+m(e.base.mensual)+' mensual, antes de IVA.'));
+ if(e.base)box.append(nodo('p','Paquete tarifario de referencia: '+planesCotizacion[e.paquete_tarifario||e.paquete_base].nombre+' · '+m(e.base.inicial)+' inicial / '+m(e.base.mensual)+' mensual, antes de IVA.'));
+ if(e.paquete_tarifario!==e.paquete_base&&e.base)box.append(nodo('p','Se usa el paquete más cercano a tus funciones para que la estimación no dependa del punto de partida.'));
  if(e.lineas.length){const lista=document.createElement('ul');for(const l of e.lineas)lista.append(nodo('li',(l.tipo==='agregar'?'+ ':'− ')+l.nombre+' — '+(l.inicial===null?'Sujeto a cotización':m(l.inicial)+' inicial / '+m(l.mensual)+' mensual')));box.append(lista);}
  if(e.minimo&&(e.minimo.inicial||e.minimo.mensual))box.append(nodo('p','Ajuste a mínimos configurados: '+m(e.minimo.inicial)+' inicial / '+m(e.minimo.mensual)+' mensual.'));
+ if(e.ajuste_paquetes&&(e.ajuste_paquetes.inicial||e.ajuste_paquetes.mensual))box.append(nodo('p','Ajuste por paquetes comparables: '+m(e.ajuste_paquetes.inicial)+' inicial / '+m(e.ajuste_paquetes.mensual)+' mensual.'));
  box.append(nodo('strong',textoEstimacion(e)));
  if(e.razones.length)box.append(nodo('p',e.razones.join(' ')));
  box.append(nodo('p','Referencia no vinculante; dominio, productos físicos, servicios externos y alcance especial se cotizan por separado. No genera cobro.'));
@@ -70,7 +72,8 @@ function actualizarFunciones() {
   }
   const seleccionadas = camposSeleccionados();
   const configuracion = LP_ORIENTACION_WEB.configuracion(paqueteBase,giroActivo,seleccionadas);
-  const baseModular=new Set(LP_ORIENTACION_WEB.funcionesPorGiro(paqueteBase,giroActivo));
+  const tarifario=LP_PRECIOS_MODULARES.paqueteTarifario(LP_ORIENTACION_WEB,paqueteBase,giroActivo,seleccionadas);
+  const baseModular=new Set(LP_ORIENTACION_WEB.funcionesPorGiro(tarifario,giroActivo));
   for (const opcion of opcionesWeb) {
     const campo = opcion.querySelector('input');
     // Todas las casillas son seleccionables; las dependencias se resuelven al editarlas.
@@ -85,7 +88,7 @@ function actualizarFunciones() {
     const meta=LP_ORIENTACION_WEB.metadatos[campo.value],fila=publicacionTarifas?.config?.modulos?.[meta?.id],tipo=baseModular.has(campo.value)?'retirar':'agregar';
     if(fila&&!['externa','personalizado','adaptacion'].includes(estado)){
       const i=fila[tipo+'_inicial'],m=fila[tipo+'_mensual'];
-      if(Number.isSafeInteger(i)&&Number.isSafeInteger(m)){const moneda=LP_PRECIOS_MODULARES.moneda;etiqueta.textContent+=' · '+(tipo==='retirar'?'Al retirar: −':'Al añadir: +')+moneda(i)+' inicial / '+(tipo==='retirar'?'−':'+')+moneda(m)+' mensual, antes de IVA';}
+      if(Number.isSafeInteger(i)&&Number.isSafeInteger(m)){const moneda=LP_PRECIOS_MODULARES.moneda;etiqueta.textContent+=' · Ajuste de referencia '+(tipo==='retirar'?'al retirar: −':'al añadir: +')+moneda(i)+' inicial / '+(tipo==='retirar'?'−':'+')+moneda(m)+' mensual, antes de IVA';}
     }
     etiqueta.hidden = !etiqueta.textContent;
   }
@@ -200,7 +203,7 @@ formularioWeb.addEventListener('submit', (evento) => {
     `Paquete de interés: ${datosPendientes.paquete || "Proyecto a medida / sin definir"}`,
     `Paquete recomendado: ${planesCotizacion[recomendarPaquete(datosPendientes.funciones)]?.nombre || "Proyecto a medida"}`,
     `Paquete inicial: ${datosPendientes.paquete_base || "Proyecto a medida"}`,
-    `Tarifas de referencia: ${planesCotizacion[claveActiva]?.precio || "Sujeto a cotización"}`,
+    `Paquete tarifario de referencia: ${planesCotizacion[estimacionActual().paquete_tarifario]?.nombre || "Proyecto a medida"}`,
     `Funciones añadidas: ${configuracion.agregadas.join('; ') || 'Ninguna'}`,
     `Funciones retiradas: ${configuracion.retiradas.join('; ') || 'Ninguna'}`,
     `Estimación económica: ${textoEstimacion(estimacionActual())}`,

@@ -251,8 +251,21 @@ function recomendadas(catalogo){
  }
  return {minimos:{inicial:75000,mensual:14900},modulos};
 }
+// Referencia independiente del paquete inicial: menor distancia, empate P inferior.
+function paqueteTarifario(catalogo,paquete,giro,funciones){
+ if(!Object.hasOwn(catalogo.planes,paquete))return "a-medida";
+ const elegidas=new Set(catalogo.completar(funciones));
+ let mejor=paquete,distancia=Infinity;
+ for(const k of Object.keys(catalogo.planes)){
+  const base=new Set(catalogo.funcionesPorGiro(k,giro));
+  const d=[...elegidas].filter(n=>!base.has(n)).length+[...base].filter(n=>!elegidas.has(n)).length;
+  if(d<distancia){mejor=k;distancia=d;}
+ }
+ return mejor;
+}
 function estimar(catalogo,publicacion,paquete,giro,funciones){
- const c=catalogo.configuracion(paquete,giro,funciones),p=Object.hasOwn(catalogo.planes,paquete)?catalogo.planes[paquete]:null;
+ const tarifario=paqueteTarifario(catalogo,paquete,giro,funciones);
+ const c=catalogo.configuracion(tarifario,giro,funciones),p=Object.hasOwn(catalogo.planes,tarifario)?catalogo.planes[tarifario]:null;
  const base=p?{inicial:p.implementacionReferencia,mensual:p.mensualidadReferencia}:null;
  const version=publicacion?.version||0,config=publicacion?.config;
  const vigente=version>0&&validar(catalogo,config,true);
@@ -274,17 +287,29 @@ function estimar(catalogo,publicacion,paquete,giro,funciones){
  if(especiales.length)razones.push("Adaptaciones o integraciones sujetas a cotización.");
  if(faltantes.length)razones.push("Hay ajustes sin tarifa publicada.");
  if(!catalogo.completar(funciones).length)razones.push("Selecciona al menos una función.");
- let minimo=null,total=null;
+ let minimo=null,total=null,ajuste_paquetes=null;
  if(!razones.length&&base){
   // No alterar las tarifas estándar; los mínimos solo aplican al personalizar.
   if(lineas.length&&vigente){minimo={inicial:Math.max(0,config.minimos.inicial-inicial),mensual:Math.max(0,config.minimos.mensual-mensual)};inicial+=minimo.inicial;mensual+=minimo.mensual;}
+  // Límites por paquetes comparables, ignorando alcances idénticos más caros.
+  if(lineas.length&&vigente){
+   const seleccion=new Set(catalogo.completar(funciones)),vistos=new Set();
+   let pisoI=0,pisoM=0,topeI=Infinity,topeM=Infinity;
+   for(const [k,plan] of Object.entries(catalogo.planes)){
+    const baseG=catalogo.funcionesPorGiro(k,giro),firma=JSON.stringify([...baseG].sort());if(vistos.has(firma))continue;vistos.add(firma);
+    if(baseG.every(n=>seleccion.has(n))){pisoI=Math.max(pisoI,plan.implementacionReferencia);pisoM=Math.max(pisoM,plan.mensualidadReferencia);}
+    if([...seleccion].every(n=>baseG.includes(n))){topeI=Math.min(topeI,plan.implementacionReferencia);topeM=Math.min(topeM,plan.mensualidadReferencia);}
+   }
+   if(config.minimos.inicial>topeI||config.minimos.mensual>topeM||pisoI>topeI||pisoM>topeM)razones.push("Los mínimos y paquetes comparables requieren revisión.");
+   else {const i=Math.min(topeI,Math.max(pisoI,inicial)),m=Math.min(topeM,Math.max(pisoM,mensual));ajuste_paquetes={inicial:i-inicial,mensual:m-mensual};inicial=i;mensual=m;}
+  }
   const iva=n=>Math.floor((n*16+50)/100);
-  if(inicial>=0&&mensual>=0&&inicial<=100000000&&mensual<=100000000)total={inicial,mensual,iva_inicial:iva(inicial),iva_mensual:iva(mensual),total_inicial:inicial+iva(inicial),total_mensual:mensual+iva(mensual)};
-  else razones.push("El importe requiere revisión.");
+  if(!razones.length&&inicial>=0&&mensual>=0&&inicial<=100000000&&mensual<=100000000)total={inicial,mensual,iva_inicial:iva(inicial),iva_mensual:iva(mensual),total_inicial:inicial+iva(inicial),total_mensual:mensual+iva(mensual)};
+  else if(!razones.length)razones.push("El importe requiere revisión.");
  }
- return {version,paquete_base:paquete,paquete_recomendado:c.paqueteRecomendado,funciones:catalogo.completar(funciones),base,lineas,faltantes,especiales,minimo,total,razones,personalizada:c.personalizada};
+ return {version,paquete_base:paquete,paquete_tarifario:tarifario,paquete_recomendado:c.paqueteRecomendado,funciones:catalogo.completar(funciones),base,lineas,faltantes,especiales,minimo,ajuste_paquetes,total,razones,personalizada:c.personalizada};
 }
 function moneda(n){return new Intl.NumberFormat("es-MX",{style:"currency",currency:"MXN"}).format(n/100);}
-const api=Object.freeze({CAMPOS,vacia,validar,recomendadas,estimar,moneda});
+const api=Object.freeze({CAMPOS,vacia,validar,recomendadas,paqueteTarifario,estimar,moneda});
 if(typeof module==="object"&&module.exports)module.exports=api;else root.LP_PRECIOS_MODULARES=api;
 })(globalThis);

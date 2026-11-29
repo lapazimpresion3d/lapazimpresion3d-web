@@ -480,6 +480,8 @@ function agregarEconomica(art,x){
       const desglose=elem("details","proyecto-bloque");desglose.append(elem("summary",null,"Desglose modular registrado"));
       const moneda=LP_PRECIOS_MODULARES.moneda,lista=elem("ul");
       for(const l of estimacion.lineas)lista.append(elem("li",null,(l.tipo==="agregar"?"+ ":"− ")+l.nombre+" · "+(l.inicial==null?"Pendiente de cotizar":moneda(l.inicial)+" inicial / "+moneda(l.mensual)+" mensual")));
+      if(estimacion.paquete_tarifario)lista.prepend(elem("li",null,"Paquete tarifario: "+(globalThis.LP_ORIENTACION_WEB?.planes[estimacion.paquete_tarifario]?.nombre||estimacion.paquete_tarifario)));
+      if(estimacion.ajuste_paquetes&&(estimacion.ajuste_paquetes.inicial||estimacion.ajuste_paquetes.mensual))lista.append(elem("li",null,"Ajuste por paquetes comparables: "+moneda(estimacion.ajuste_paquetes.inicial)+" inicial / "+moneda(estimacion.ajuste_paquetes.mensual)+" mensual"));
       if(estimacion.minimo&&(estimacion.minimo.inicial||estimacion.minimo.mensual))lista.append(elem("li",null,"Ajuste a mínimos: "+moneda(estimacion.minimo.inicial)+" inicial / "+moneda(estimacion.minimo.mensual)+" mensual"));
       desglose.append(lista,elem("p","metadatos","Importes de referencia antes de IVA, registrados al recibir la solicitud. No constituyen un acuerdo."));form.append(desglose);
     }
