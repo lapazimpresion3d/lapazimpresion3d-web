@@ -22,6 +22,7 @@ const coberturas = new Map(ordenPaquetes.map(clave=>[clave,new Set(planesCotizac
 // El inventario avanzado cubre el básico, aunque no se premarquen dos módulos de inventario.
 coberturas.get('gestion-profesional').add('Inventario básico');
 const funcionesCatalogo = new Set(Array.from(coberturas.values()).flatMap(s=>Array.from(s)));
+let publicacionTarifas=null;
 let claveActiva = 'a-medida';
 let paqueteBase = 'a-medida';
 let seleccionEditada = false;
@@ -43,6 +44,23 @@ function seleccionarPaquete(clave) {
   for (const opcion of opcionesWeb) opcion.querySelector('input').checked = funciones.has(opcion.querySelector('input').value);
   actualizarFunciones();
 }
+function estimacionActual(){return LP_PRECIOS_MODULARES.estimar(LP_ORIENTACION_WEB,publicacionTarifas,paqueteBase,giroActivo,camposSeleccionados());}
+function textoEstimacion(e){
+ const m=LP_PRECIOS_MODULARES.moneda;
+ return e.total?'Estimación inicial '+m(e.total.inicial)+' + IVA · Mensualidad '+m(e.total.mensual)+' + IVA. Total inicial con IVA '+m(e.total.total_inicial)+' · mensual con IVA '+m(e.total.total_mensual):'Importe personalizado pendiente de revisión.';
+}
+function pintarEstimacion(){
+ const e=estimacionActual(),box=document.getElementById('estimacion-modular-web'),m=LP_PRECIOS_MODULARES.moneda;
+ const nodo=(tag,txt)=>{const n=document.createElement(tag);n.textContent=txt;return n;};
+ box.replaceChildren(nodo('h3','Estimación por funcionalidades'));
+ if(e.base)box.append(nodo('p','Paquete inicial: '+planesCotizacion[e.paquete_base].nombre+' · '+m(e.base.inicial)+' inicial / '+m(e.base.mensual)+' mensual, antes de IVA.'));
+ if(e.lineas.length){const lista=document.createElement('ul');for(const l of e.lineas)lista.append(nodo('li',(l.tipo==='agregar'?'+ ':'− ')+l.nombre+' — '+(l.inicial===null?'Sujeto a cotización':m(l.inicial)+' inicial / '+m(l.mensual)+' mensual')));box.append(lista);}
+ if(e.minimo&&(e.minimo.inicial||e.minimo.mensual))box.append(nodo('p','Ajuste a mínimos configurados: '+m(e.minimo.inicial)+' inicial / '+m(e.minimo.mensual)+' mensual.'));
+ box.append(nodo('strong',textoEstimacion(e)));
+ if(e.razones.length)box.append(nodo('p',e.razones.join(' ')));
+ box.append(nodo('p','Referencia no vinculante; dominio, productos físicos, servicios externos y alcance especial se cotizan por separado. No genera cobro.'));
+}
+
 function actualizarFunciones() {
   const plan = planesCotizacion[claveActiva];
   incluidas = new Set([...(coberturas.get(claveActiva)||[])].filter(n=>!['externa','personalizado','adaptacion'].includes(LP_ORIENTACION_WEB.estadoFuncion(n,giroActivo))));
@@ -89,7 +107,7 @@ function actualizarFunciones() {
   document.getElementById('orientacion-paquete-web').hidden = false;
   ayudaPedidos.hidden = false;
   funcionesWeb.hidden = false;
-  filtrarFunciones();actualizarDemoCotizacion();
+  filtrarFunciones();actualizarDemoCotizacion();pintarEstimacion();
 }
 const normalizarBusqueda=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const filtroIds=['buscar-funciones','filtrar-nivel','filtrar-categoria'];
@@ -154,6 +172,7 @@ formularioWeb.addEventListener('submit', (evento) => {
   const f = new FormData(formularioWeb);
   const configuracion = LP_ORIENTACION_WEB.configuracion(paqueteBase,giroActivo,camposSeleccionados());
   datosPendientes = {
+    tarifa_version: publicacionTarifas?.version||0,
     paquete_base: planesCotizacion[paqueteBase]?.nombre || '',
     nombre: String(f.get('nombre') || '').trim(),
     negocio: String(f.get('negocio') || '').trim(),
@@ -178,7 +197,8 @@ formularioWeb.addEventListener('submit', (evento) => {
     `Tarifas de referencia: ${planesCotizacion[claveActiva]?.precio || "Sujeto a cotización"}`,
     `Funciones añadidas: ${configuracion.agregadas.join('; ') || 'Ninguna'}`,
     `Funciones retiradas: ${configuracion.retiradas.join('; ') || 'Ninguna'}`,
-    `Precio final: ${configuracion.personalizada?'Configuración personalizada; implementación y mensualidad sujetas a cotización':'Tarifas base según propuesta'}`,
+    `Estimación económica: ${textoEstimacion(estimacionActual())}`,
+    `Precio final: según propuesta comercial`,
     `Integraciones y adaptaciones: ${datosPendientes.funciones.filter(n=>["externa","personalizado","adaptacion"].includes(LP_ORIENTACION_WEB.estadoFuncion(n,giroActivo))).join("; ") || "Ninguna"} (sujeto a cotización cuando corresponda)`,
     `WhatsApp: ${datosPendientes.telefono}`,
     `Funciones: ${datosPendientes.funciones.join('; ') || 'Ninguna'}`,
@@ -223,6 +243,7 @@ botonEnviar.addEventListener('click', async () => {
     if (!res.ok || !data.ok || !data.folio) throw new Error(data.error || 'No pudimos registrar tu solicitud. Intenta nuevamente.');
     globalThis.LP_Medicion?.emit('generate_lead',{source:'web'});
     document.querySelector('#folio-web').textContent = data.folio;
+    if(data.tarifa_actualizada){const aviso=document.createElement('p');aviso.textContent='Las tarifas de referencia cambiaron durante la solicitud. Revisaremos el importe contigo antes de acordar la propuesta.';confirmacionWeb.append(aviso);}
     revisionWeb.hidden = true;
     confirmacionWeb.hidden = false;
     confirmacionWeb.focus();
@@ -256,7 +277,8 @@ if (orientacionInicial) {
 }
 actualizarDominio();
 formularioWeb.hidden = false;
-// Resolver las anclas después de inicializar el formulario y estabilizar su diseño.
+fetch('/api/web/tarifas-modulares',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(d=>{if(d?.publicacion&&LP_PRECIOS_MODULARES.validar(LP_ORIENTACION_WEB,d.publicacion.config,true)){publicacionTarifas=d.publicacion;if(!formularioWeb.hidden)pintarEstimacion();}}).catch(()=>{});
+ // Resolver las anclas después de inicializar el formulario y estabilizar su diseño.
 function navegarAnclaCotizacion() {
   const hash = location.hash;
   const id = hash === "#precios-paquetes" ? "precios-paquetes" : hash === "#condiciones-paquetes" ? "condiciones-paquetes" : null;

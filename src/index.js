@@ -1,3 +1,5 @@
+import catalogoComercial from "../public/js/orientacion-web.js";
+import preciosModulares from "../public/js/precios-modulares.js";
 import {clasificarReconciliacion} from "./reconciliacion-respaldos.mjs";
 import {evaluarRetencion} from "./retencion-copias.mjs";
 import {mesInformeValido,informeValido,datosInforme} from "./informes-mantenimiento.mjs";
@@ -511,6 +513,22 @@ function dominioWebValido(d) {
     (d.dominio_actual == null || (typeof d.dominio_actual === "string" && d.dominio_actual.length <= 120 && !/[<>\r\n]/.test(d.dominio_actual))) &&
     (d.situacion_dominio === "tengo_dominio" || !d.dominio_actual);
 }
+// Las tarifas publicadas son referencias, nunca modifican propuestas aceptadas.
+async function leerTarifasModulares(db){
+ try{
+  const r=await db.prepare("SELECT version,borrador_json,publicada_version,publicada_json,fecha_actualizacion FROM tarifas_modulares WHERE id=1").first();
+  if(!r)return {disponible:false,version:0,borrador:preciosModulares.vacia(),publicacion:null};
+  const borrador=JSON.parse(r.borrador_json),config=JSON.parse(r.publicada_json);
+  if(!preciosModulares.validar(catalogoComercial,borrador)||r.publicada_version&&!preciosModulares.validar(catalogoComercial,config,true))throw Error("Tarifas inválidas");
+  return {disponible:true,version:r.version,borrador,publicacion:r.publicada_version?{version:r.publicada_version,config}:null,fecha_actualizacion:r.fecha_actualizacion};
+ }catch(e){console.error("Tarifas modulares no disponibles",e.message);return {disponible:false,version:0,borrador:preciosModulares.vacia(),publicacion:null};}
+}
+function estimacionSolicitudWeb(d,publicacion){
+ const base=Object.keys(catalogoComercial.planes).find(k=>catalogoComercial.planes[k].nombre===(d.paquete_base??d.paquete))||"a-medida";
+ const giro=catalogoComercial.giroDesdeTexto(d.giro);
+ return preciosModulares.estimar(catalogoComercial,publicacion,base,giro,d.funciones);
+}
+
 function solicitudWebValida(d) {
  return d && typeof d==='object' && !Array.isArray(d) &&
    textoWeb(d.nombre,2,100) && textoWeb(d.negocio,2,100) && textoWeb(d.giro,2,80) &&
@@ -671,6 +689,10 @@ async function api(request,env,ctx) {
     if(ctx?.waitUntil)ctx.waitUntil(notificarPropuesta(env,{folio,servicio:TIPOS_FISICOS[d.servicio],nombre:d.nombre,telefono:d.telefono,proyecto:d.proyecto,presupuesto:d.presupuesto,contexto:d.contexto,academico:d.contexto==="academico"?{tipo_trabajo:d.tipo_trabajo_academico,institucion:d.institucion_academica}:null,campos:d.campos,detalles:d.detalles,imagenes}).catch(e=>console.error("Aviso",e)));
     return json({ok:true,folio},201);
   }
+  if(path==="/api/web/tarifas-modulares" && request.method==="GET"){
+    const t=await leerTarifasModulares(env.QUIZ_DB);
+    return json({publicacion:t.publicacion});
+  }
   if(path==="/api/web/propuestas" && request.method==="POST") {
     if(!sameOrigin(request)) return error("Origen no autorizado",403);
     if(!await verificarLimite(request,env,"propuesta_web",6,3600)) return error("Demasiadas solicitudes. Intenta más tarde.",429);
@@ -680,11 +702,12 @@ async function api(request,env,ctx) {
     if(!solicitudWebValida(d)) return error("Revisa los datos del formulario y acepta el aviso de privacidad.",400);
     const id=crypto.randomUUID(), fecha=new Date().toISOString();
     const folio=`WEB-${id.replace(/-/g,"").slice(0,10).toUpperCase()}`;
+    const tarifas=await leerTarifasModulares(env.QUIZ_DB),estimacion=estimacionSolicitudWeb(d,tarifas.publicacion);
     const ficha={
       tipo_documento:"solicitud_web",version_esquema:"1.0",id_solicitud:id,
       origen:"cotiza_pagina_web",fecha_generacion:fecha,
-      paquete:d.paquete||"",paquete_base:d.paquete_base||d.paquete||"",tipo_pagina:d.tipo_pagina||"",funciones:d.funciones,complementos:d.complementos,
-      giro:d.giro,detalles:d.detalles,presupuesto:d.presupuesto||"",estado:"orientativa",
+      paquete:d.paquete||"",paquete_base:d.paquete_base??d.paquete??"",tipo_pagina:d.tipo_pagina||"",funciones:d.funciones,complementos:d.complementos,
+      giro:d.giro,detalles:d.detalles,presupuesto:d.presupuesto||"",estado:"orientativa",estimacion_modular:estimacion,
       dominio:{situacion:d.situacion_dominio||"no_indicado",actual:d.dominio_actual||"",precio_anual_referencia_mxn:700,precio_final_pendiente:true},
       renovacion_anual:{dominio:"segun_propuesta",operacion_y_soporte:"segun_propuesta"}
     };
@@ -692,7 +715,7 @@ async function api(request,env,ctx) {
       .bind(id,folio,fecha,d.nombre.trim(),d.negocio.trim(),d.telefono,d.detalles.trim(),"WEB",JSON.stringify(ficha)).run();
     if(result.meta.changes!==1) return error("No se pudo registrar la solicitud",500);
     if(ctx?.waitUntil) ctx.waitUntil(notificarPropuesta(env,{folio,servicio:"Página web / servicios digitales",nombre:d.nombre,telefono:d.telefono,proyecto:d.negocio,presupuesto:d.presupuesto,paquete:d.paquete||"",tipo_pagina:d.tipo_pagina||"",giro:d.giro,dominio:{situacion:d.situacion_dominio||"No indicada",actual:d.dominio_actual||""},funciones:d.funciones,complementos:d.complementos,detalles:d.detalles}).catch(e=>console.error("Aviso por correo",e)));
-    return json({ok:true,folio},201);
+    return json({ok:true,folio,tarifa_actualizada:Number.isSafeInteger(d.tarifa_version)&&d.tarifa_version!==estimacion.version},201);
   }
   if(path==="/api/quiz/propuestas" && request.method==="POST") {
     if(!sameOrigin(request))return error("Origen no autorizado",403);
@@ -893,6 +916,18 @@ async function api(request,env,ctx) {
     if(!await autorizado(request,env)) return error("Acceso restringido",401);
     if(!["GET","HEAD","OPTIONS"].includes(request.method) && !sameOrigin(request)) return error("Origen no autorizado",403);
     if(path==="/api/admin/sesion" && request.method==="GET") return json({ok:true});
+    if(path==="/api/admin/tarifas-modulares"&&request.method==="GET")return json(await leerTarifasModulares(env.QUIZ_DB));
+    if(path==="/api/admin/tarifas-modulares"&&request.method==="PUT"){
+      const d=await leerJson(request,40000);
+      if(!d||!Number.isSafeInteger(d.version)||d.version<0||!["guardar","publicar","retirar"].includes(d.accion)||!preciosModulares.validar(catalogoComercial,d.config,d.accion==="publicar"))return error("Revisa las tarifas, mínimos y versión.",400);
+      const t=await leerTarifasModulares(env.QUIZ_DB);
+      if(!t.disponible)return error("Aplica la migración 0031 de tarifas modulares.",503);
+      if(t.version!==d.version)return error("Las tarifas cambiaron. Recarga antes de guardar.",409);
+      const nueva=d.version+1,publicacion=d.accion==="publicar"?{version:nueva,config:d.config}:d.accion==="retirar"?null:t.publicacion;
+      const res=await env.QUIZ_DB.prepare("UPDATE tarifas_modulares SET version=?1,borrador_json=?2,publicada_version=?3,publicada_json=?4,fecha_actualizacion=?5 WHERE id=1 AND version=?6").bind(nueva,JSON.stringify(d.config),publicacion?.version||0,JSON.stringify(publicacion?.config||preciosModulares.vacia()),new Date().toISOString(),d.version).run();
+      return res.meta.changes?json({ok:true}):error("Las tarifas cambiaron. Recarga antes de guardar.",409);
+    }
+
     if(path==="/api/admin/salir" && request.method==="POST") return json({ok:true},200,{"set-cookie":"lp3d_session=; Path=/api/admin; Max-Age=0; HttpOnly; Secure; SameSite=Strict"});
     // Consulta administrativa de materiales recibidos sin exponer R2 públicamente.
     if(path==="/api/admin/alertas"&&request.method==="GET")return json(await alertasComerciales(env));
