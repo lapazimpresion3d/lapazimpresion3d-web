@@ -70,6 +70,7 @@ function actualizarFunciones() {
   }
   const seleccionadas = camposSeleccionados();
   const configuracion = LP_ORIENTACION_WEB.configuracion(paqueteBase,giroActivo,seleccionadas);
+  const baseModular=new Set(LP_ORIENTACION_WEB.funcionesPorGiro(paqueteBase,giroActivo));
   for (const opcion of opcionesWeb) {
     const campo = opcion.querySelector('input');
     // Todas las casillas son seleccionables; las dependencias se resuelven al editarlas.
@@ -81,6 +82,11 @@ function actualizarFunciones() {
     const etiqueta = opcion.querySelector('.nivel-funcion');
     const estado=LP_ORIENTACION_WEB.estadoFuncion(campo.value,giroActivo);
     etiqueta.textContent = ['externa','personalizado','adaptacion'].includes(estado)?(minimo?'Desde P'+(ordenPaquetes.indexOf(minimo)+1)+' · ':'')+({externa:'Integración externa',personalizado:'Desarrollo personalizado',adaptacion:'Adaptación al giro'})[estado]+' · Sujeto a cotización':(minimo?'Desde P'+(ordenPaquetes.indexOf(minimo)+1):'Sujeto a cotización')+(estado==='demo'?' · Disponible en demostración; implementación según propuesta':' · Alcance comercial según propuesta');
+    const meta=LP_ORIENTACION_WEB.metadatos[campo.value],fila=publicacionTarifas?.config?.modulos?.[meta?.id],tipo=baseModular.has(campo.value)?'retirar':'agregar';
+    if(fila&&!['externa','personalizado','adaptacion'].includes(estado)){
+      const i=fila[tipo+'_inicial'],m=fila[tipo+'_mensual'];
+      if(Number.isSafeInteger(i)&&Number.isSafeInteger(m)){const moneda=LP_PRECIOS_MODULARES.moneda;etiqueta.textContent+=' · '+(tipo==='retirar'?'Al retirar: −':'Al añadir: +')+moneda(i)+' inicial / '+(tipo==='retirar'?'−':'+')+moneda(m)+' mensual, antes de IVA';}
+    }
     etiqueta.hidden = !etiqueta.textContent;
   }
   resumenPaquete.hidden = !plan;
@@ -277,7 +283,7 @@ if (orientacionInicial) {
 }
 actualizarDominio();
 formularioWeb.hidden = false;
-fetch('/api/web/tarifas-modulares',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(d=>{if(d?.publicacion&&LP_PRECIOS_MODULARES.validar(LP_ORIENTACION_WEB,d.publicacion.config,true)){publicacionTarifas=d.publicacion;if(!formularioWeb.hidden)pintarEstimacion();}}).catch(()=>{});
+fetch('/api/web/tarifas-modulares',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(d=>{if(d?.publicacion&&LP_PRECIOS_MODULARES.validar(LP_ORIENTACION_WEB,d.publicacion.config,true)){publicacionTarifas=d.publicacion;if(!formularioWeb.hidden)actualizarFunciones();}}).catch(()=>{});
  // Resolver las anclas después de inicializar el formulario y estabilizar su diseño.
 function navegarAnclaCotizacion() {
   const hash = location.hash;

@@ -535,6 +535,7 @@ function solicitudWebValida(d) {
    typeof d.telefono==='string' && /^\d{10}$/.test(d.telefono) &&
    (d.paquete == null || d.paquete === '' || WEB_PAQUETES.has(d.paquete)) &&
    (d.paquete_base == null || d.paquete_base === '' || WEB_PAQUETES.has(d.paquete_base)) &&
+   (d.tarifa_version == null || (Number.isSafeInteger(d.tarifa_version) && d.tarifa_version>=0)) &&
    (d.tipo_pagina == null || d.tipo_pagina === "" || WEB_TIPOS.has(d.tipo_pagina)) && listaWeb(d.funciones,WEB_FUNCIONES) &&
    listaWeb(d.complementos,WEB_COMPLEMENTOS) && textoWeb(d.detalles,5,500) && presupuestoWebValido(d.presupuesto??"") &&
    dominioWebValido(d) && d.acepta_privacidad===true;
