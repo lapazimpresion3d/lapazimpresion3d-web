@@ -502,7 +502,7 @@ function contactoValido(c) {
 const WEB_PAQUETES = new Set(["Presencia digital","Negocio interactivo","Gestión comercial","Gestión profesional"]);
 const WEB_TIPOS = new Set(["Página de contacto digital", "Página web para mi negocio", "Menú digital para restaurantes", "Catálogo de productos para comercios"]);
 const WEB_FUNCIONES = new Set(["Página bilingüe","Gestión de pasajeros y manifiestos básicos","Listas de espera y control de ocupación","Calendario básico de actividades","Calendario avanzado y conflictos externos","Alertas operativas turísticas","Almacenes, traspasos y compras","Recetas e insumos","Página bilingüe para otros giros","Gestión de recursos y listas de espera para otros giros","Boletos QR y asistencia para eventos o academias","Rentabilidad por servicio e intermediarios","Personal, sucursales y permisos específicos","Sincronización con Google Calendar","Integración WhatsApp Business","Notificaciones automáticas por correo","Google Analytics y Meta Pixel","Mapas e integraciones de reservación","Integraciones contables, APIs y webhooks","Desarrollo y personalización especial","Página turística bilingüe","Catálogo de experiencias turísticas","Boletos digitales con QR","Gestión de salidas y recursos turísticos","Control de asistencia y abordaje con QR","Anticipos, saldos y caja turística","Reportes turísticos","Rentabilidad, comisiones y promociones turísticas","Cotizaciones y órdenes de servicio","Carrito y pedidos desde la página","Pedidos por WhatsApp","Efectivo y transferencias con registro manual","Cotizar integración de pagos en línea con tarjeta","Pedidos para recoger o a domicilio","Pedidos desde las mesas","Reservaciones y agenda","Reservaciones de tours y pases turísticos","Panel privado","Pantalla de cocina y comandas","Seguimiento de pedidos","Reportes de pedidos y cobros","Punto de venta y caja","Inventario básico","Tickets","Inventario avanzado","Costos y proveedores","Fidelización","Administración avanzada","Automatizaciones","Reportes avanzados","Página comercial personalizada","Información de contacto y horarios","Menú digital","Catálogo de productos","Catálogo de productos y servicios","Panel privado de administración","Gestión de clientes","Gestión de participantes y pasajeros","Registro manual de pagos","Punto de venta","Gestión de caja","Tickets y comprobantes","Gestión de recursos y salidas","Anticipos, saldos y devoluciones","Reportes operativos y financieros","Costos y rentabilidad","Intermediarios y comisiones","Promociones y fidelización","Alertas y automatizaciones","Personal, sucursales y permisos"]);
-const WEB_COMPLEMENTOS = new Set(["Código QR para la página", "Soportes QR o llaveros con NFC opcional", "Carga inicial de productos, precios y fotografías", "Configuración inicial para buscadores y aviso de privacidad", "Capacitación para administrar la página"]);
+const WEB_COMPLEMENTOS = new Set(["Código QR para la página","Soportes QR o llaveros con NFC opcional","Carga inicial de productos, precios y fotografías","Configuración SEO básica","Configuración para compartir en redes (Open Graph)","Integración del aviso de privacidad proporcionado por el cliente","Capacitación inicial de 30 minutos","Capacitación adicional por hora","Configuración de Google Analytics","Google Search Console","Meta Pixel","Configuración de Mercado Pago","Configuración de dominio propio","Traducción de contenidos","Edición avanzada de fotografías","Actualización de contenido por encargo","Configuración inicial para buscadores y aviso de privacidad","Capacitación para administrar la página"]);
 function textoWeb(v,min,max) {return typeof v==='string' && v.trim().length>=min && v.trim().length<=max;}
 function listaWeb(v,permitidos) {return Array.isArray(v) && v.length<=permitidos.size && v.every(x=>typeof x==='string' && permitidos.has(x)) && new Set(v).size===v.length;}
 const WEB_DOMINIO_ESTADOS = new Set(["subdominio", "necesito_dominio", "tengo_dominio", "orientacion"]);
@@ -526,7 +526,7 @@ async function leerTarifasModulares(db){
 function estimacionSolicitudWeb(d,publicacion){
  const base=Object.keys(catalogoComercial.planes).find(k=>catalogoComercial.planes[k].nombre===(d.paquete_base??d.paquete))||"a-medida";
  const giro=catalogoComercial.giroDesdeTexto(d.giro);
- return preciosModulares.estimar(catalogoComercial,publicacion,base,giro,d.funciones);
+ return preciosModulares.estimar(catalogoComercial,publicacion,base,giro,d.funciones,d.complementos,d.cantidades_complementos);
 }
 
 // CRM: identidad explícita, sin alterar datos históricos de las solicitudes.
@@ -554,7 +554,7 @@ function solicitudWebValida(d) {
    (d.paquete_base == null || d.paquete_base === '' || WEB_PAQUETES.has(d.paquete_base)) &&
    (d.tarifa_version == null || (Number.isSafeInteger(d.tarifa_version) && d.tarifa_version>=0)) &&
    (d.tipo_pagina == null || d.tipo_pagina === "" || WEB_TIPOS.has(d.tipo_pagina)) && listaWeb(d.funciones,WEB_FUNCIONES) &&
-   listaWeb(d.complementos,WEB_COMPLEMENTOS) && textoWeb(d.detalles,5,500) && presupuestoWebValido(d.presupuesto??"") &&
+   listaWeb(d.complementos,WEB_COMPLEMENTOS) && preciosModulares.cantidadesValidas(d.complementos,d.cantidades_complementos) && textoWeb(d.detalles,5,500) && presupuestoWebValido(d.presupuesto??"") &&
    dominioWebValido(d) && d.acepta_privacidad===true;
 }
 
@@ -724,7 +724,7 @@ async function api(request,env,ctx) {
     const ficha={
       tipo_documento:"solicitud_web",version_esquema:"1.0",id_solicitud:id,
       origen:"cotiza_pagina_web",fecha_generacion:fecha,
-      paquete:d.paquete||"",paquete_base:d.paquete_base??d.paquete??"",tipo_pagina:d.tipo_pagina||"",funciones:d.funciones,complementos:d.complementos,
+      paquete:d.paquete||"",paquete_base:d.paquete_base??d.paquete??"",tipo_pagina:d.tipo_pagina||"",funciones:d.funciones,complementos:d.complementos,cantidades_complementos:d.cantidades_complementos??null,
       giro:d.giro,detalles:d.detalles,presupuesto:d.presupuesto||"",estado:"orientativa",estimacion_modular:estimacion,
       dominio:{situacion:d.situacion_dominio||"no_indicado",actual:d.dominio_actual||"",precio_anual_referencia_mxn:700,precio_final_pendiente:true},
       renovacion_anual:{dominio:"segun_propuesta",operacion_y_soporte:"segun_propuesta"}

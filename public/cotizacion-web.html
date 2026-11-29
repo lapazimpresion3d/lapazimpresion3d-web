@@ -11,10 +11,10 @@
   <link rel="stylesheet" href="css/cotizacion-web.css?v=20261129-precios1">
   <link rel="stylesheet" href="css/soluciones-digitales.css?v=18">
   <script src="js/orientacion-web.js?v=10" defer></script>
-  <script src="js/precios-modulares.js?v=5" defer></script>
+  <script src="js/precios-modulares.js?v=6" defer></script>
   <script src="js/demos-config.js?v=7" defer></script>
   <script src="js/turnstile.js?v=1" defer></script>
-  <script src="js/cotizacion-web.js?v=20261129-precios4" defer></script>
+  <script src="js/cotizacion-web.js?v=20261129-precios5" defer></script>
 <link rel="stylesheet" href="css/catalogo-colapsable.css?v=16">
 <link rel="canonical" href="https://lapazimpresion3d.com/cotizacion-web.html">
 <link rel="stylesheet" href="css/analytics-publico.css?v=1">
@@ -71,7 +71,7 @@
         <p id="orientacion-paquete-web" class="ayuda-cotizacion" hidden>Todas las funciones están disponibles para seleccionar, incluso las de otros giros. El nivel recomendado es informativo; el paquete elegido no cambia al agregar o retirar funciones. Agregar o retirar módulos puede modificar la implementación y la mensualidad; las adaptaciones se cotizan según alcance. Si eliges otro paquete en la tabla se carga su selección inicial. Si cambias de giro se conservan tus elecciones y se indican las que requieren adaptación. Proyecto a medida conserva la cotización personalizada.</p>
         <p id="ayuda-pedidos" class="ayuda-cotizacion" hidden>Las funciones con requisitos activan los módulos necesarios. Si retiras un requisito, se retiran también sus dependientes. El inventario básico y avanzado son niveles alternativos, no acumulables.</p>
         <h3 id="titulo-funciones-plan" hidden>Funciones del paquete</h3>
-        <p id="conteo-funciones-plan" class="nota" hidden></p><p id="ajuste-precio-web" class="nota" role="status" aria-live="polite"></p><section id="estimacion-modular-web" class="estimacion-modular" aria-label="Estimación económica" aria-live="polite"></section>
+        <p id="conteo-funciones-plan" class="nota" hidden></p><p id="ajuste-precio-web" class="nota" role="status" aria-live="polite"></p>
         <p id="aviso-ajuste-paquete" class="aviso-ajuste-paquete" role="status" aria-live="polite" hidden></p>
         <div class="filtros-funciones"><label>Buscar funcionalidades<input id="buscar-funciones" type="search" placeholder="Ej. boletos, caja, inventario"></label><label>Incluida desde el paquete<select id="filtrar-nivel"><option value="">Todos</option><option value="1">P1</option><option value="2">P2</option><option value="3">P3</option><option value="4">P4</option><option value="extra">Sujeto a cotización</option></select></label><label>Categoría<select id="filtrar-categoria"><option value="">Todas</option><option value="0">Página web y presencia digital</option><option value="1">Catálogos y administración de contenido</option><option value="2">Pedidos y atención al cliente</option><option value="3">Citas, agendas y reservaciones</option><option value="4">Turismo, experiencias y eventos</option><option value="5">Ventas y punto de venta</option><option value="6">Inventario, almacenes y compras</option><option value="7">Cotizaciones y órdenes de servicio</option><option value="8">Recursos y operación del negocio</option><option value="9">Finanzas, costos y rentabilidad</option><option value="10">Marketing y fidelización</option><option value="11">Personal, sucursales y permisos</option><option value="12">Integraciones y automatizaciones</option><option value="13">Servicios adicionales y personalizaciones</option></select></label></div><p id="resumen-funciones-elegidas" class="nota" aria-live="polite"></p><div id="enlaces-demo-cotizacion" class="acciones" hidden><a id="demo-cotizacion-publica" class="accion secundaria" rel="noopener noreferrer">Explorar página web</a><a id="demo-cotizacion-panel" class="accion secundaria" rel="noopener noreferrer">Explorar panel administrativo</a></div><div id="funciones-plan"><details class="grupo-funciones" data-categoria="0" open><summary>Página web y presencia digital <span class="grupo-conteo"></span></summary><div><label class="opcion" data-funcion><input type="checkbox" name="funciones" value="Página comercial personalizada"><span>Página comercial personalizada<small>Presentación, identidad, ubicación y servicios.</small><small class="nivel-funcion" hidden></small></span></label>
 <label class="opcion" data-funcion><input type="checkbox" name="funciones" value="Información de contacto y horarios"><span>Información de contacto y horarios<small>WhatsApp, redes, dirección y horarios.</small><small class="nivel-funcion" hidden></small></span></label>
@@ -122,30 +122,30 @@
         <p class="nota">El alcance definitivo de las funciones y su precio se acuerdan en la propuesta, según el giro de tu negocio.</p>
       </fieldset>
 
-      <fieldset>
+      <fieldset id="complementos-web">
         <legend>Servicios complementarios</legend>
-        <p class="ayuda-cotizacion">Marca los servicios que quieras incluir en tu cotización.</p>
-        <label class="opcion">
-          <input type="checkbox" name="complementos" value="Código QR para la página">
-          <span>Código QR para la página<small>Recibe un archivo digital de alta resolución listo para imprimir en volantes, lonas o tarjetas de presentación. Al escanearlo, se abre tu página.</small></span>
-        </label>
-        <label class="opcion">
-          <input type="checkbox" name="complementos" value="Soportes QR o llaveros con NFC opcional">
-          <span>Soportes QR o llaveros con NFC opcional<small>Fabricamos en impresión 3D soportes para mesas o mostradores y llaveros personalizados. Puedes solicitar un chip NFC para abrir la página al acercar un teléfono compatible.</small></span>
-        </label>
-        <label class="opcion">
-          <input type="checkbox" name="complementos" value="Carga inicial de productos, precios y fotografías">
-          <span>Carga inicial de productos, precios y fotografías<small>Organizamos y cargamos las categorías, descripciones, precios y fotos que nos compartas. Optimizamos las imágenes en WebP para que pesen menos al cargar la página.</small></span>
-        </label>
-        <label class="opcion">
-          <input type="checkbox" name="complementos" value="Configuración inicial para buscadores y aviso de privacidad">
-          <span>Configuración inicial para buscadores y aviso de privacidad<small>Configuramos títulos y descripciones básicos para buscadores (SEO), y la vista previa del enlace al compartirlo en redes (Open Graph). Integramos el aviso de privacidad con el contenido que nos proporcione tu negocio.</small></span>
-        </label>
-        <label class="opcion">
-          <input type="checkbox" name="complementos" value="Capacitación para administrar la página">
-          <span>Capacitación adicional para administrar la página<small>Sesión práctica o guía paso a paso para que tú o tu encargado aprendan a actualizar precios, textos u horarios y a usar el panel, según las funciones contratadas.</small></span>
-        </label>
+        <p class="ayuda-cotizacion">Servicios de pago único, sin incremento mensual. Los importes publicados son orientativos.</p>
+        <label class="opcion"><input type="checkbox" name="complementos" value="Código QR para la página"><span>Código QR para la página<small>Archivo digital listo para imprimir. <span data-tarifa-complemento="qr"></span></small></span></label>
+        <label class="opcion"><input type="checkbox" name="complementos" value="Soportes QR o llaveros con NFC opcional"><span>Soportes QR o llaveros con NFC opcional<small>Fabricación según cantidad y diseño. Cotización individual. <span data-tarifa-complemento="fisicos"></span></small></span></label>
+        <label class="opcion"><input type="checkbox" name="complementos" value="Carga inicial de productos, precios y fotografías"><span>Carga inicial de productos, precios y fotografías<small>Carga de datos y fotografías proporcionados por el negocio. <span data-tarifa-complemento="productos"></span></small></span></label>
+        <label id="cantidad-productos-web" hidden>Cantidad de productos <input type="number" name="cantidad_productos" min="1" max="1000" step="1" value="20" disabled></label>
+        <label class="opcion"><input type="checkbox" name="complementos" value="Configuración SEO básica"><span>Configuración SEO básica<small>Títulos y descripciones básicos para buscadores. <span data-tarifa-complemento="seo"></span></small></span></label>
+        <label class="opcion"><input type="checkbox" name="complementos" value="Configuración para compartir en redes (Open Graph)"><span>Configuración para compartir en redes (Open Graph)<small>Vista previa al compartir el enlace. <span data-tarifa-complemento="og"></span></small></span></label>
+        <label class="opcion"><input type="checkbox" name="complementos" value="Integración del aviso de privacidad proporcionado por el cliente"><span>Integración del aviso de privacidad proporcionado por el cliente<small>Integramos el texto proporcionado por el negocio; no incluye asesoría legal. <span data-tarifa-complemento="privacidad"></span></small></span></label>
+        <label class="opcion"><input type="checkbox" name="complementos" value="Capacitación inicial de 30 minutos"><span>Capacitación inicial de 30 minutos<small>Sesión inicial de 30 minutos. <span data-tarifa-complemento="capacitacion"></span></small></span></label>
+        <label class="opcion"><input type="checkbox" name="complementos" value="Capacitación adicional por hora"><span>Capacitación adicional por hora<small>Horas adicionales de formación. <span data-tarifa-complemento="horas"></span></small></span></label>
+        <label id="cantidad-horas-web" hidden>Horas adicionales de capacitación <input type="number" name="cantidad_horas" min="1" max="20" step="1" value="1" disabled></label>
+        <label class="opcion"><input type="checkbox" name="complementos" value="Configuración de Google Analytics"><span>Configuración de Google Analytics<small>Configuración de medición básica. <span data-tarifa-complemento="analytics"></span></small></span></label>
+        <label class="opcion"><input type="checkbox" name="complementos" value="Google Search Console"><span>Google Search Console<small>Configuración y verificación de propiedad. <span data-tarifa-complemento="search_console"></span></small></span></label>
+        <label class="opcion"><input type="checkbox" name="complementos" value="Meta Pixel"><span>Meta Pixel<small>Configuración de medición de Meta. <span data-tarifa-complemento="pixel"></span></small></span></label>
+        <label class="opcion"><input type="checkbox" name="complementos" value="Configuración de Mercado Pago"><span>Configuración de Mercado Pago<small>Desde la tarifa publicada, sujeto al alcance de integración. Comisiones externas aparte. <span data-tarifa-complemento="mercado_pago"></span></small></span></label>
+        <label class="opcion"><input type="checkbox" name="complementos" value="Configuración de dominio propio"><span>Configuración de dominio propio<small>Vinculación técnica; registro y renovación del dominio por separado. <span data-tarifa-complemento="dominio"></span></small></span></label>
+        <label class="opcion"><input type="checkbox" name="complementos" value="Traducción de contenidos"><span>Traducción de contenidos<small>Según extensión y lenguas. <span data-tarifa-complemento="traduccion"></span></small></span></label>
+        <label class="opcion"><input type="checkbox" name="complementos" value="Edición avanzada de fotografías"><span>Edición avanzada de fotografías<small>Según cantidad y complejidad. <span data-tarifa-complemento="fotos"></span></small></span></label>
+        <label class="opcion"><input type="checkbox" name="complementos" value="Actualización de contenido por encargo"><span>Actualización de contenido por encargo<small>Desde la tarifa publicada; alcance por confirmar. <span data-tarifa-complemento="contenido"></span></small></span></label>
+        <p class="nota" id="resumen-complementos-web" aria-live="polite"></p>
       </fieldset>
+      <section id="estimacion-modular-web" class="estimacion-modular" aria-label="Estimación económica" aria-live="polite"></section>
 
       <fieldset class="dominio-web">
         <legend>Dominio y publicación de tu página</legend>

@@ -44,7 +44,20 @@ function seleccionarPaquete(clave) {
   for (const opcion of opcionesWeb) opcion.querySelector('input').checked = funciones.has(opcion.querySelector('input').value);
   actualizarFunciones();
 }
-function estimacionActual(){return LP_PRECIOS_MODULARES.estimar(LP_ORIENTACION_WEB,publicacionTarifas,paqueteBase,giroActivo,camposSeleccionados());}
+function complementosActuales(){return Array.from(formularioWeb.querySelectorAll('[name="complementos"]:checked')).map(n=>n.value);}
+function cantidadesComplementos(){const c={};for(const id of ["productos","horas"]){const i=formularioWeb.elements["cantidad_"+id];if(i&&!i.disabled)c[id]=i.valueAsNumber;}return c;}
+function actualizarComplementos(){
+ const nombres=complementosActuales(),p=LP_PRECIOS_MODULARES,t=publicacionTarifas?.config?.complementos||{},m=p.moneda;
+ for(const s of p.SERVICIOS){
+  const el=document.querySelector('[data-tarifa-complemento="'+s.id+'"]');if(!el)continue;
+  if(s.tipo==="productos"||s.tipo==="horas"){const l=document.getElementById("cantidad-"+s.id+"-web"),i=formularioWeb.elements["cantidad_"+s.id];l.hidden=!nombres.includes(s.nombre);i.disabled=l.hidden;i.required=!l.hidden;}
+  const v=t[s.id];
+  el.textContent=s.tipo==="productos"?(Number.isSafeInteger(t.productos20)?'Desde '+m(t.productos20)+' (hasta 20).':"Por cotizar."):Number.isSafeInteger(v)?(s.tipo==="desde"?"Desde ":"")+(v===0?"Incluido":m(v)+(s.tipo==="horas"?"/hora":" de pago único"))+" · sin IVA":"Por cotizar.";
+ }
+ const e=p.calcularComplementos(publicacionTarifas?.config,nombres,cantidadesComplementos());
+ document.getElementById("resumen-complementos-web").textContent="Complementos con precio definido: "+m(e.subtotal)+(e.pendientes.length?" · "+e.pendientes.length+" por confirmar":"")+" · antes de IVA.";
+}
+function estimacionActual(){return LP_PRECIOS_MODULARES.estimar(LP_ORIENTACION_WEB,publicacionTarifas,paqueteBase,giroActivo,camposSeleccionados(),complementosActuales(),cantidadesComplementos());}
 function textoEstimacion(e){
  const m=LP_PRECIOS_MODULARES.moneda;
  return e.total?'Estimación inicial '+m(e.total.inicial)+' + IVA · Mensualidad '+m(e.total.mensual)+' + IVA. Total inicial con IVA '+m(e.total.total_inicial)+' · mensual con IVA '+m(e.total.total_mensual):'Importe personalizado pendiente de revisión.';
@@ -56,6 +69,12 @@ function pintarEstimacion(){
  if(e.base)box.append(nodo('p','Paquete base elegido: '+planesCotizacion[e.paquete_tarifario||e.paquete_base].nombre+' · '+m(e.base.inicial)+' inicial / '+m(e.base.mensual)+' mensual, antes de IVA.'));
  if(e.lineas.length){const lista=document.createElement('ul');for(const l of e.lineas)lista.append(nodo('li',(l.tipo==='agregar'?'+ ':'− ')+l.nombre+' — '+(l.inicial===null?'Sujeto a cotización':m(l.inicial)+' inicial / '+m(l.mensual)+' mensual')));box.append(lista);}
  if(e.minimo&&(e.minimo.inicial||e.minimo.mensual))box.append(nodo('p','Ajuste a mínimos configurados: '+m(e.minimo.inicial)+' inicial / '+m(e.minimo.mensual)+' mensual.'));
+ if(e.servicios?.filas.length){
+   box.append(nodo('h4','Servicios complementarios · pago único'));
+   const ls=document.createElement('ul');for(const l of e.servicios.filas)ls.append(nodo('li',l.nombre+(l.cantidad?' ('+l.cantidad+')':'')+' — '+(l.inicial===null?(l.desde===null?'Por cotizar':'Desde '+m(l.desde)+' · por confirmar'):l.inicial===0?'Incluido':m(l.inicial))));box.append(ls);
+   box.append(nodo('p','Subtotal complementos definidos: '+m(e.servicios.subtotal)+' antes de IVA.'));
+ }
+ if(!e.total&&e.total_web)box.append(nodo('p','Subtotal conocido (sin servicios pendientes): '+m(e.total_web.inicial+(e.servicios?.subtotal||0))+' inicial / '+m(e.total_web.mensual)+' mensual + IVA.'));
  box.append(nodo('strong',textoEstimacion(e)));
  if(e.paquete_recomendado!==e.paquete_base&&planesCotizacion[e.paquete_recomendado])box.append(nodo('p','Nivel de funciones de referencia: '+planesCotizacion[e.paquete_recomendado].nombre+'. No es necesario contratar ese paquete.'));
  for(const alt of e.alternativas||[]){
@@ -64,7 +83,7 @@ function pintarEstimacion(){
    const boton=nodo('button','Elegir paquete completo');boton.type='button';boton.addEventListener('click',()=>{if(confirm('¿Cambiar al paquete completo? Se cargará su selección estándar.'))seleccionarPaquete(alt.paquete);});grupo.append(boton);box.append(grupo);
  }
  if(e.razones.length)box.append(nodo('p',e.razones.join(' ')));
- box.append(nodo('p','Referencia no vinculante; dominio, productos físicos, servicios externos y alcance especial se cotizan por separado. No genera cobro.'));
+ box.append(nodo('p','Referencia no vinculante; registro y renovación del dominio, productos físicos, servicios externos y alcance especial se confirman por separado. No genera cobro.'));
 }
 
 function actualizarFunciones() {
@@ -120,7 +139,7 @@ function actualizarFunciones() {
   document.getElementById('orientacion-paquete-web').hidden = false;
   ayudaPedidos.hidden = false;
   funcionesWeb.hidden = false;
-  filtrarFunciones();actualizarDemoCotizacion();pintarEstimacion();
+  filtrarFunciones();actualizarDemoCotizacion();actualizarComplementos();pintarEstimacion();
 }
 const normalizarBusqueda=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const filtroIds=['buscar-funciones','filtrar-nivel','filtrar-categoria'];
@@ -148,6 +167,7 @@ function editarFuncion(campo) {
   actualizarFunciones();
 }
 formularioWeb.addEventListener('change', evento => {
+  if (evento.target?.name === 'complementos'||evento.target?.name?.startsWith('cantidad_')){actualizarComplementos();pintarEstimacion();}
   if (evento.target?.name === 'funciones') editarFuncion(evento.target);
   if (evento.target?.name === 'giro') {const nuevo=LP_ORIENTACION_WEB.giroDesdeTexto(evento.target.value);if(nuevo!==giroActivo){const previo=giroActivo;giroActivo=nuevo;if(!previo&&!seleccionEditada&&!modoMedida){seleccionarPaquete(paqueteBase);}else{avisoAjuste='Se conservaron el paquete elegido y tus selecciones. Las funciones de otro giro se indican como adaptaciones.';actualizarFunciones();}}}
 });
@@ -191,6 +211,7 @@ formularioWeb.addEventListener('submit', (evento) => {
     telefono,
     funciones: f.getAll('funciones').map(String),
     complementos: f.getAll('complementos').map(String),
+    cantidades_complementos: cantidadesComplementos(),
     detalles: String(f.get('detalles') || '').trim(),
     presupuesto: String(f.get('presupuesto') || ''),
     situacion_dominio: String(f.get('situacion_dominio') || 'subdominio'),
@@ -214,6 +235,8 @@ formularioWeb.addEventListener('submit', (evento) => {
     `Funciones: ${datosPendientes.funciones.join('; ') || 'Ninguna'}`,
     ...(datosPendientes.paquete ? [`Funciones adicionales bajo revisión: ${datosPendientes.funciones.filter(x => !incluidas.has(x)).join('; ') || 'Ninguna'}`] : []),
     `Complementos: ${datosPendientes.complementos.join('; ') || 'Ninguno'}`,
+    `Cantidades: ${Object.entries(datosPendientes.cantidades_complementos).map(([k,v])=>k+': '+v).join('; ')||'No aplica'}`,
+    ...estimacionActual().servicios.filas.map(l=>l.nombre+' — '+(l.inicial===null?'Por cotizar':LP_PRECIOS_MODULARES.moneda(l.inicial))+' antes de IVA'),
     `Preferencia de inversión: ${formularioWeb.elements.presupuesto.selectedOptions[0]?.value ? formularioWeb.elements.presupuesto.selectedOptions[0].textContent.trim() : "No indicada"}`,
     `Modalidad de dirección: ${({subdominio:"Subdominio incluido",necesito_dominio:"Dominio .com nuevo",tengo_dominio:"Dominio existente",orientacion:"Necesita orientación"})[datosPendientes.situacion_dominio] || datosPendientes.situacion_dominio}`,
     `Dirección actual: ${datosPendientes.dominio_actual || 'No indicada'}`,
