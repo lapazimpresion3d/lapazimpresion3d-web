@@ -51,7 +51,7 @@ async function req(path,options={}){const r=await fetch(path,{...options,credent
 function elem(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
 const seccionesPanel=()=>Array.from(panel.querySelectorAll(".admin-seccion"));
 function abrirSeccion(id,desplazar=true){const titulo=document.getElementById(id),detalle=titulo?.closest(".admin-seccion");if(!detalle)return;detalle.open=true;if(desplazar)titulo.scrollIntoView({block:"start"});}
-globalThis.LP_ADMIN_NAVEGACION=Object.freeze({abrirSeccion});
+globalThis.LP_ADMIN_NAVEGACION=Object.freeze({abrirSeccion,solicitud(folio){filtroPropuestas.value="";buscarPropuestas.value=folio;abrirSeccion("titulo-solicitudes");return cargarPropuestas();}});
 panel.querySelectorAll(".admin-nav a").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();const id=a.hash.slice(1);history.replaceState(null,"",a.hash);abrirSeccion(id);}));
 document.querySelector("#expandir-secciones").addEventListener("click",()=>seccionesPanel().forEach(d=>d.open=true));
 document.querySelector("#colapsar-secciones").addEventListener("click",()=>seccionesPanel().forEach(d=>d.open=false));
@@ -134,7 +134,7 @@ busqueda.addEventListener("input",()=>{
   const esReferencia=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(texto);
   if(esReferencia || (ultimaConsulta && !esReferencia)) { ultimaConsulta=esReferencia?texto:""; cargar(); }
   else filtrarBusqueda();
-});document.querySelector("#salir").addEventListener("click",async()=>{await req("/api/admin/salir",{method:"POST",body:"{}"}).catch(()=>{});panel.hidden=true;acceso.hidden=false;lista.replaceChildren();listaPropuestas.replaceChildren();listaProyectos.replaceChildren();resumenProyectos.replaceChildren();tableroSecuencia++;tableroDatos=null;tableroLista.replaceChildren();tableroMetricas.replaceChildren();tableroAvisos.textContent="";tableroFiltro.value="todos";resultadosProyectos.textContent="";buscarProyectos.value="";filtroProyectos.value="";propuestasVisibles=[];actualizarSeleccion();});
+});document.querySelector("#salir").addEventListener("click",async()=>{await req("/api/admin/salir",{method:"POST",body:"{}"}).catch(()=>{});panel.hidden=true;acceso.hidden=false;lista.replaceChildren();listaPropuestas.replaceChildren();listaProyectos.replaceChildren();resumenProyectos.replaceChildren();tableroSecuencia++;tableroDatos=null;tableroLista.replaceChildren();tableroMetricas.replaceChildren();tableroAvisos.textContent="";tableroFiltro.value="todos";resultadosProyectos.textContent="";buscarProyectos.value="";filtroProyectos.value="";propuestasVisibles=[];actualizarSeleccion();globalThis.LP_ADMIN_CLIENTES?.limpiar();});
 req("/api/admin/sesion").then(()=>{acceso.hidden=true;panel.hidden=false;abrirSeccion(location.hash.slice(1),false);return Promise.all([cargar(),cargarPropuestas(),cargarProyectos(),globalThis.LP_ADMIN_ALERTAS?.cargar()]);}).catch(()=>{});
 
 const listaProyectos=document.querySelector("#lista-proyectos"),estadoProyectos=document.querySelector("#estado-proyectos");

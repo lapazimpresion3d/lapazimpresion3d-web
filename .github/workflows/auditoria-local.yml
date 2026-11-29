@@ -16,6 +16,8 @@ jobs:
         run: python3 scripts/probar-tarifas-modulares.py
       - name: Regresión de historial económico
         run: python3 scripts/probar-historial-economico.py
+      - name: Regresión de directorio de clientes
+        run: python3 scripts/probar-clientes.py
       - name: SQL dinámico seleccionado
         run: python3 scripts/auditar-sql-dinamico.py
   javascript:

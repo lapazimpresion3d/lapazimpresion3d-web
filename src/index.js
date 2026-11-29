@@ -529,6 +529,16 @@ function estimacionSolicitudWeb(d,publicacion){
  return preciosModulares.estimar(catalogoComercial,publicacion,base,giro,d.funciones);
 }
 
+// CRM: identidad explícita, sin alterar datos históricos de las solicitudes.
+function clienteCRMValido(d){
+ return !!d&&typeof d==="object"&&!Array.isArray(d)&&textoWeb(d.nombre,2,100)&&typeof d.negocio==="string"&&d.negocio.length<=120&&typeof d.telefono==="string"&&/^(?:\d{10})?$/.test(d.telefono)&&typeof d.correo==="string"&&d.correo.length<=160&&(!d.correo||/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.correo))&&typeof d.notas==="string"&&d.notas.length<=2000&&["activo","archivado"].includes(d.estado)&&Number.isSafeInteger(d.version)&&d.version>=0&&d.version<=1000000;
+}
+function paginacionCRM(url){
+ const pagina=url.searchParams.get("pagina")||"1",buscar=(url.searchParams.get("buscar")||"").trim();
+ if(!/^\d{1,5}$/.test(pagina)||Number(pagina)<1||Number(pagina)>10000||buscar.length>120)return null;
+ return {buscar,offset:(Number(pagina)-1)*50,pagina:Number(pagina)};
+}
+
 function solicitudWebValida(d) {
  return d && typeof d==='object' && !Array.isArray(d) &&
    textoWeb(d.nombre,2,100) && textoWeb(d.negocio,2,100) && textoWeb(d.giro,2,80) &&
@@ -917,6 +927,69 @@ async function api(request,env,ctx) {
     if(!await autorizado(request,env)) return error("Acceso restringido",401);
     if(!["GET","HEAD","OPTIONS"].includes(request.method) && !sameOrigin(request)) return error("Origen no autorizado",403);
     if(path==="/api/admin/sesion" && request.method==="GET") return json({ok:true});
+    // Directorio privado. No hay alta automática ni fusión por teléfono.
+    if(path==="/api/admin/clientes"||path.startsWith("/api/admin/clientes/")){
+      const db=env.QUIZ_DB;
+      const tabla=await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='crm_clientes'").first();
+      if(!tabla)return error("Aplica la migración 0033 para habilitar Clientes.",503);
+      const base="/api/admin/clientes";
+      if(path===base&&request.method==="GET"){
+        const p=paginacionCRM(url),estado=url.searchParams.get("estado")||"activo";
+        if(!p||!["activo","archivado","todos"].includes(estado))return error("Filtro inválido",400);
+        const filas=await db.prepare("SELECT c.id,c.nombre,c.negocio,c.telefono,c.correo,c.estado,c.version,(SELECT COUNT(*) FROM crm_cliente_solicitudes v WHERE v.cliente_id=c.id) AS solicitudes FROM crm_clientes c WHERE (?1='todos' OR c.estado=?1) AND (?2='' OR instr(lower(c.nombre),lower(?2))>0 OR instr(lower(c.negocio),lower(?2))>0 OR instr(c.telefono,?2)>0 OR instr(lower(c.correo),lower(?2))>0 OR EXISTS(SELECT 1 FROM crm_cliente_solicitudes v JOIN quiz_propuestas q ON q.id=v.propuesta_id WHERE v.cliente_id=c.id AND instr(lower(q.folio),lower(?2))>0)) ORDER BY c.nombre COLLATE NOCASE,c.id LIMIT 51 OFFSET ?3").bind(estado,p.buscar,p.offset).all();
+        const pendientes=await db.prepare("SELECT COUNT(*) AS n FROM quiz_propuestas q WHERE NOT EXISTS(SELECT 1 FROM crm_cliente_solicitudes v WHERE v.propuesta_id=q.id)").first();
+        return json({items:filas.results.slice(0,50),pagina:p.pagina,hay_mas:filas.results.length>50,pendientes:pendientes.n});
+      }
+      if(path===base+"/sin-vincular"&&request.method==="GET"){
+        const p=paginacionCRM(url);if(!p)return error("Filtro inválido",400);
+        const filas=await db.prepare("SELECT q.id,q.folio,q.fecha,q.nombre,q.proyecto,q.telefono,q.estado,(SELECT COUNT(*) FROM crm_clientes c WHERE c.telefono=q.telefono AND c.telefono<>'') AS posibles FROM quiz_propuestas q WHERE NOT EXISTS(SELECT 1 FROM crm_cliente_solicitudes v WHERE v.propuesta_id=q.id) AND (?1='' OR instr(lower(q.nombre),lower(?1))>0 OR instr(lower(q.proyecto),lower(?1))>0 OR instr(q.telefono,?1)>0 OR instr(lower(q.folio),lower(?1))>0) ORDER BY q.fecha DESC,q.id LIMIT 51 OFFSET ?2").bind(p.buscar,p.offset).all();
+        return json({items:filas.results.slice(0,50),pagina:p.pagina,hay_mas:filas.results.length>50});
+      }
+      if(path===base&&request.method==="POST"){
+        const d=await leerJson(request,12000);
+        if(!clienteCRMValido(d)||d.version!==0||d.estado!=="activo"||!ID_UUID.test(d.id||""))return error("Datos de cliente inválidos",400);
+        if(d.propuesta_id!=null&&!ID_UUID.test(d.propuesta_id))return error("Solicitud inválida",400);
+        const ahora=new Date().toISOString(),args=[d.id,d.nombre.trim(),d.negocio.trim(),d.telefono,d.correo.trim(),d.notas.trim(),ahora];
+        if(d.propuesta_id){
+          // Una alta y su vínculo se guardan en la misma transacción; si existe un vínculo, no crea otra ficha.
+          const stmts=[
+            db.prepare("INSERT INTO crm_clientes(id,nombre,negocio,telefono,correo,notas,fecha_creacion,fecha_actualizacion) SELECT ?1,?2,?3,?4,?5,?6,?7,?7 FROM quiz_propuestas q WHERE q.id=?8 AND NOT EXISTS(SELECT 1 FROM crm_cliente_solicitudes v WHERE v.propuesta_id=q.id)").bind(...args,d.propuesta_id),
+            db.prepare("INSERT INTO crm_cliente_solicitudes(propuesta_id,cliente_id,fecha_vinculo) SELECT ?1,?2,?3 FROM crm_clientes c JOIN quiz_propuestas q ON q.id=?1 WHERE c.id=?2 AND NOT EXISTS(SELECT 1 FROM crm_cliente_solicitudes v WHERE v.propuesta_id=q.id)").bind(d.propuesta_id,d.id,ahora)
+          ];
+          try{const res=await db.batch(stmts);return res[0].meta.changes&&res[1].meta.changes?json({ok:true,id:d.id},201):error("Solicitud no disponible o ya vinculada. Recarga el directorio.",409);}catch(e){return error("No se pudo crear el cliente; comprueba si ya se registró.",409);}
+        }
+        const res=await db.prepare("INSERT INTO crm_clientes(id,nombre,negocio,telefono,correo,notas,fecha_creacion,fecha_actualizacion) VALUES (?1,?2,?3,?4,?5,?6,?7,?7) ON CONFLICT(id) DO NOTHING").bind(...args).run();
+        return res.meta.changes?json({ok:true,id:d.id},201):error("Cliente ya registrado. Recarga el directorio.",409);
+      }
+      const match=path.match(/^\/api\/admin\/clientes\/([0-9a-f-]{36})(?:\/(solicitudes))?$/i);
+      if(!match||!ID_UUID.test(match[1]))return error("Ruta de clientes no encontrada",404);
+      const id=match[1],accion=match[2];
+      const c=await db.prepare("SELECT * FROM crm_clientes WHERE id=?1").bind(id).first();
+      if(!c)return error("Cliente no encontrado",404);
+      if(!accion&&request.method==="GET"){
+        const p=paginacionCRM(url);if(!p)return error("Paginación inválida",400);
+        const filas=await db.prepare("SELECT q.id,q.folio,q.fecha,q.nombre,q.proyecto,q.telefono,q.estado,q.servicio_id,e.paquete,e.total_inicial,e.total_mensual,e.fecha_aceptacion,p.id AS proyecto_id,p.estado AS proyecto_estado,d.url_final,d.fecha_entrega,s.estado AS suscripcion_estado,COALESCE((SELECT SUM(importe) FROM pagos_propuesta a WHERE a.propuesta_id=q.id),0) AS pagado_inicial,COALESCE((SELECT SUM(importe) FROM pagos_mensualidad a WHERE a.propuesta_id=q.id),0) AS pagado_mensual FROM crm_cliente_solicitudes v JOIN quiz_propuestas q ON q.id=v.propuesta_id LEFT JOIN propuestas_economicas e ON e.propuesta_id=q.id LEFT JOIN proyectos_cliente p ON p.propuesta_id=q.id LEFT JOIN proyecto_entregas d ON d.proyecto_id=p.id LEFT JOIN suscripciones_cliente s ON s.propuesta_id=q.id WHERE v.cliente_id=?1 ORDER BY q.fecha DESC,q.id LIMIT 51 OFFSET ?2").bind(id,p.offset).all();
+        const totales=await db.prepare("SELECT COUNT(*) AS solicitudes,COALESCE(SUM(CASE WHEN e.fecha_aceptacion IS NOT NULL THEN 1 ELSE 0 END),0) AS aceptadas,COALESCE(SUM(CASE WHEN e.fecha_aceptacion IS NOT NULL THEN e.total_inicial ELSE 0 END),0) AS contratado_inicial,COALESCE(SUM((SELECT COALESCE(SUM(a.importe),0) FROM pagos_propuesta a WHERE a.propuesta_id=v.propuesta_id)),0) AS pagado_inicial,COALESCE(SUM((SELECT COALESCE(SUM(a.importe),0) FROM pagos_mensualidad a WHERE a.propuesta_id=v.propuesta_id)),0) AS pagado_mensual,COALESCE(SUM(CASE WHEN s.estado='activo' THEN s.total_mensual ELSE 0 END),0) AS mensualidad_activa,COALESCE(SUM(CASE WHEN e.fecha_aceptacion IS NOT NULL AND e.mensualidad>0 AND s.propuesta_id IS NULL THEN 1 ELSE 0 END),0) AS servicios_sin_iniciar FROM crm_cliente_solicitudes v LEFT JOIN propuestas_economicas e ON e.propuesta_id=v.propuesta_id LEFT JOIN suscripciones_cliente s ON s.propuesta_id=v.propuesta_id WHERE v.cliente_id=?1").bind(id).first();
+        return json({cliente:c,totales,items:filas.results.slice(0,50),pagina:p.pagina,hay_mas:filas.results.length>50});
+      }
+      if(!accion&&request.method==="PUT"){
+        const d=await leerJson(request,12000);if(!clienteCRMValido(d)||d.version<1)return error("Datos de cliente inválidos",400);
+        const res=await db.prepare("UPDATE crm_clientes SET nombre=?2,negocio=?3,telefono=?4,correo=?5,notas=?6,estado=?7,fecha_actualizacion=?8,version=version+1 WHERE id=?1 AND version=?9").bind(id,d.nombre.trim(),d.negocio.trim(),d.telefono,d.correo.trim(),d.notas.trim(),d.estado,new Date().toISOString(),d.version).run();
+        return res.meta.changes?json({ok:true}):error("La ficha cambió. Recarga antes de guardar.",409);
+      }
+      if(accion==="solicitudes"&&request.method==="POST"){
+        const d=await leerJson(request,300);if(!ID_UUID.test(d?.propuesta_id||""))return error("Solicitud inválida",400);
+        const res=await db.prepare("INSERT INTO crm_cliente_solicitudes(propuesta_id,cliente_id,fecha_vinculo) SELECT q.id,c.id,?3 FROM quiz_propuestas q JOIN crm_clientes c ON c.id=?2 AND c.estado='activo' WHERE q.id=?1 ON CONFLICT(propuesta_id) DO NOTHING").bind(d.propuesta_id,id,new Date().toISOString()).run();
+        return res.meta.changes?json({ok:true},201):error("Solicitud ya vinculada, no encontrada o cliente archivado.",409);
+      }
+      if(accion==="solicitudes"&&request.method==="DELETE"){
+        const d=await leerJson(request,300);if(!ID_UUID.test(d?.propuesta_id||""))return error("Solicitud inválida",400);
+        const res=await db.prepare("DELETE FROM crm_cliente_solicitudes WHERE cliente_id=?1 AND propuesta_id=?2").bind(id,d.propuesta_id).run();
+        return res.meta.changes?json({ok:true}):error("Vínculo no encontrado.",404);
+      }
+      return error("Método no permitido",405);
+    }
+
     if(path==="/api/admin/tarifas-modulares"&&request.method==="GET")return json(await leerTarifasModulares(env.QUIZ_DB));
     if(path==="/api/admin/tarifas-modulares"&&request.method==="PUT"){
       const d=await leerJson(request,40000);
