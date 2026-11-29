@@ -517,6 +517,31 @@ function agregarEconomica(art,x){
       catch(e){if(!vista.closed)vista.close();avisoPDF.textContent=e.message;}finally{imprimir.disabled=false;}
     });panel.append(imprimir,notaPDF,avisoPDF);
   }
+  if(q){
+    const historial=elem("details","proyecto-bloque"),cuerpo=elem("div","economica-panel"),estado=elem("p","metadatos",""),lista=elem("div"),mas=elem("button","secundario","Cargar versiones anteriores");mas.type="button";mas.hidden=true;estado.setAttribute("role","status");historial.append(elem("summary",null,"Historial de propuestas económicas"),cuerpo);cuerpo.append(elem("p","metadatos","Versión vigente: "+q.version+". Las versiones se conservan desde la activación del historial. No se pueden editar ni aceptar versiones archivadas."),estado,lista,mas);panel.append(historial);
+    let siguiente=null,cargado=false;
+    async function cargarHistorial(){
+      mas.disabled=true;estado.textContent="Consultando historial…";
+      try{
+        const d=await req(ruta+"/historial"+(siguiente===null?"":"?antes="+encodeURIComponent(siguiente)));
+        if(!d.disponible){estado.textContent="Historial aún no habilitado. Aplica la migración 0032.";return;}
+        if(!cargado)lista.replaceChildren();
+        for(const h of d.items){
+          const bloque=elem("div","pago-economico"),ver=elem("button","secundario","Ver versión / guardar PDF");ver.type="button";
+          bloque.append(elem("strong",null,"Versión "+h.version+" · "+(h.motivo==="aceptacion"?"Archivada al aceptar":"Archivada al editar")),elem("p","metadatos",h.fecha_actualizacion.slice(0,10)+" · Inicial "+dineroEconomico(h.total_inicial)+" · Mensual "+dineroEconomico(h.total_mensual)+" (IVA incluido)"),ver);lista.append(bloque);
+          ver.addEventListener("click",async()=>{
+            if(!globalThis.LP_COTIZACION_DOCUMENTO){estado.textContent="Actualiza el panel para ver documentos.";return;}
+            const vista=window.open("","_blank");if(!vista){estado.textContent="Permite ventanas emergentes.";return;}
+            vista.opener=null;vista.document.body.textContent="Consultando versión histórica…";ver.disabled=true;
+            try{const actual=await req(ruta+"/historial?version="+encodeURIComponent(h.version));if(!vista.closed)LP_COTIZACION_DOCUMENTO.pintar(vista.document,LP_COTIZACION_DOCUMENTO.modelo(x,actual),location.origin,{imprimir:()=>vista.print(),cerrar:()=>vista.close()});}
+            catch(e){if(!vista.closed)vista.close();estado.textContent=e.message;}finally{ver.disabled=false;}
+          });
+        }
+        siguiente=d.siguiente;cargado=true;mas.hidden=siguiente===null;estado.textContent=lista.childNodes.length?"Versiones archivadas de solo consulta.":"Todavía no hay versiones archivadas.";
+      }catch(e){estado.textContent=e.message;}finally{mas.disabled=false;}
+    }
+    historial.addEventListener("toggle",()=>{if(historial.open&&!cargado&&!mas.disabled)cargarHistorial();});mas.addEventListener("click",cargarHistorial);
+  }
   if(q&&!aceptada){
     const f=elem("div","economica-aceptar"),l=elem("label",null,"Fecha en que el cliente aceptó la propuesta"),fecha=elem("input");fecha.type="date";fecha.value=fechaLocalEconomica();fecha.max=fechaLocalEconomica();l.append(fecha);
     const btn=elem("button","secundario","Registrar aceptación");btn.type="button";

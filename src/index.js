@@ -1896,13 +1896,27 @@ async function api(request,env,ctx) {
       }
       return error("Método no permitido",405);
     }
-    const economica=path.match(/^\/api\/admin\/propuestas\/([0-9a-f-]{36})\/economica(?:\/(aceptar|pagos))?$/i);
+    const economica=path.match(/^\/api\/admin\/propuestas\/([0-9a-f-]{36})\/economica(?:\/(aceptar|pagos|historial))?$/i);
     if(economica){
       const id=economica[1],accion=economica[2];
       if(request.method!=="GET"&&!sameOrigin(request))return error("Origen no autorizado",403);
       const propuesta=await env.QUIZ_DB.prepare("SELECT id,estado FROM quiz_propuestas WHERE id=?1").bind(id).first();
       if(!propuesta)return error("Solicitud no encontrada",404);
       const db=env.QUIZ_DB;
+      if(accion==="historial"&&request.method==="GET"){
+        const tabla=await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='propuestas_economicas_historial'").first();
+        if(!tabla)return json({disponible:false,items:[],siguiente:null});
+        const version=url.searchParams.get("version"),antes=url.searchParams.get("antes");
+        if(version!==null){
+          if(!/^\d{1,7}$/.test(version)||Number(version)<1)return error("Versión inválida",400);
+          const h=await db.prepare("SELECT * FROM propuestas_economicas_historial WHERE propuesta_id=?1 AND version=?2").bind(id,Number(version)).first();
+          return h?json({disponible:true,historica:true,propuesta:h,pagos:[],pagado:0}):error("Versión histórica no encontrada",404);
+        }
+        if(antes!==null&&(!/^\d{1,7}$/.test(antes)||Number(antes)<1))return error("Paginación inválida",400);
+        const h=await db.prepare("SELECT version,paquete,total_inicial,total_mensual,fecha_actualizacion,archivada_en,motivo FROM propuestas_economicas_historial WHERE propuesta_id=?1 AND version<?2 ORDER BY version DESC LIMIT 31").bind(id,antes===null?10000001:Number(antes)).all();
+        const items=h.results.slice(0,30);
+        return json({disponible:true,items,siguiente:h.results.length>30?items[items.length-1].version:null});
+      }
       if(!accion&&request.method==="GET"){
         const q=await db.prepare("SELECT * FROM propuestas_economicas WHERE propuesta_id=?1").bind(id).first();
         if(!q)return json({propuesta:null,pagos:[]});
@@ -2035,6 +2049,7 @@ async function api(request,env,ctx) {
       borrar("pagos_mensualidad","propuesta_id=?1");
       borrar("suscripciones_cliente","propuesta_id=?1");
       borrar("pagos_propuesta","propuesta_id=?1");
+      borrar("propuestas_economicas_historial","propuesta_id=?1");
       borrar("propuestas_economicas","propuesta_id=?1");
       let indiceFotos=-1;
       if(tieneProyecto){
