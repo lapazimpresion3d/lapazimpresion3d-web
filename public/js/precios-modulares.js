@@ -12,6 +12,245 @@ function validar(catalogo,config,publicar=false){
  for(const fila of Object.values(config.modulos))if(!fila||typeof fila!=="object"||Array.isArray(fila)||!CAMPOS.every(k=>fila[k]===null||importe(fila[k]))||Object.keys(fila).some(k=>!CAMPOS.includes(k)))return false;
  return !publicar||(importe(config.minimos.inicial)&&importe(config.minimos.mensual)&&Object.values(config.modulos).some(f=>(importe(f.agregar_inicial)&&importe(f.agregar_mensual))||(importe(f.retirar_inicial)&&importe(f.retirar_mensual))));
 }
+// Valores propuestos en pesos MXN; el motor almacena centavos.
+const RECOMENDADAS=Object.freeze({
+ "historico-1": [
+  0,
+  0,
+  0,
+  0
+ ],
+ "historico-2": [
+  0,
+  0,
+  0,
+  0
+ ],
+ "historico-14": [
+  350,
+  25,
+  100,
+  10
+ ],
+ "historico-3": [
+  250,
+  25,
+  75,
+  10
+ ],
+ "historico-4": [
+  300,
+  25,
+  90,
+  10
+ ],
+ "historico-5": [
+  0,
+  0,
+  0,
+  0
+ ],
+ "historico-7": [
+  100,
+  10,
+  30,
+  5
+ ],
+ "historico-6": [
+  400,
+  40,
+  120,
+  12
+ ],
+ "historico-8": [
+  200,
+  20,
+  60,
+  6
+ ],
+ "historico-9": [
+  250,
+  25,
+  75,
+  8
+ ],
+ "historico-10": [
+  200,
+  20,
+  60,
+  6
+ ],
+ "clientes": [
+  300,
+  30,
+  90,
+  9
+ ],
+ "historico-12": [
+  350,
+  35,
+  105,
+  10
+ ],
+ "calendario-basico": [
+  200,
+  20,
+  60,
+  6
+ ],
+ "historico-16": [
+  350,
+  35,
+  105,
+  10
+ ],
+ "turismo-pasajeros": [
+  250,
+  25,
+  75,
+  8
+ ],
+ "historico-23": [
+  200,
+  20,
+  60,
+  6
+ ],
+ "historico-11": [
+  350,
+  35,
+  105,
+  10
+ ],
+ "turismo-espera": [
+  250,
+  25,
+  75,
+  8
+ ],
+ "historico-18": [
+  400,
+  40,
+  120,
+  12
+ ],
+ "historico-26": [
+  600,
+  60,
+  180,
+  18
+ ],
+ "caja": [
+  350,
+  35,
+  105,
+  10
+ ],
+ "historico-27": [
+  200,
+  20,
+  60,
+  6
+ ],
+ "historico-28": [
+  400,
+  40,
+  120,
+  12
+ ],
+ "almacenes": [
+  500,
+  50,
+  150,
+  15
+ ],
+ "historico-22": [
+  400,
+  40,
+  120,
+  12
+ ],
+ "historico-17": [
+  500,
+  50,
+  150,
+  15
+ ],
+ "historico-19": [
+  350,
+  35,
+  105,
+  10
+ ],
+ "historico-25": [
+  400,
+  40,
+  120,
+  12
+ ],
+ "calendario-avanzado": [
+  600,
+  60,
+  180,
+  18
+ ],
+ "historico-29": [
+  750,
+  75,
+  225,
+  23
+ ],
+ "recetas": [
+  500,
+  50,
+  150,
+  15
+ ],
+ "historico-34": [
+  500,
+  50,
+  150,
+  15
+ ],
+ "historico-30": [
+  600,
+  60,
+  180,
+  18
+ ],
+ "comisiones": [
+  400,
+  40,
+  120,
+  12
+ ],
+ "historico-31": [
+  350,
+  35,
+  105,
+  10
+ ],
+ "historico-33": [
+  600,
+  60,
+  180,
+  18
+ ],
+ "historico-32": [
+  750,
+  75,
+  225,
+  23
+ ]
+});
+function recomendadas(catalogo){
+ const modulos={};
+ for(const m of Object.values(catalogo.metadatos)){
+  if(m.minimo===null||!Object.hasOwn(RECOMENDADAS,m.id))continue;
+  modulos[m.id]=Object.fromEntries(CAMPOS.map((k,i)=>[k,RECOMENDADAS[m.id][i]*100]));
+ }
+ return {minimos:{inicial:75000,mensual:14900},modulos};
+}
 function estimar(catalogo,publicacion,paquete,giro,funciones){
  const c=catalogo.configuracion(paquete,giro,funciones),p=Object.hasOwn(catalogo.planes,paquete)?catalogo.planes[paquete]:null;
  const base=p?{inicial:p.implementacionReferencia,mensual:p.mensualidadReferencia}:null;
@@ -46,6 +285,6 @@ function estimar(catalogo,publicacion,paquete,giro,funciones){
  return {version,paquete_base:paquete,paquete_recomendado:c.paqueteRecomendado,funciones:catalogo.completar(funciones),base,lineas,faltantes,especiales,minimo,total,razones,personalizada:c.personalizada};
 }
 function moneda(n){return new Intl.NumberFormat("es-MX",{style:"currency",currency:"MXN"}).format(n/100);}
-const api=Object.freeze({CAMPOS,vacia,validar,estimar,moneda});
+const api=Object.freeze({CAMPOS,vacia,validar,recomendadas,estimar,moneda});
 if(typeof module==="object"&&module.exports)module.exports=api;else root.LP_PRECIOS_MODULARES=api;
 })(globalThis);

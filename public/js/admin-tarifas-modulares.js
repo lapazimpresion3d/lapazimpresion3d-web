@@ -18,9 +18,23 @@ function pintar(d){
   const detalle=e("details");detalle.append(e("summary",cat+" ("+mods.length+")"));
   for(const m of mods){const fila=e("fieldset");fila.append(e("legend",m.nombre+" · P"+m.minimo));campos[m.id]={};for(const [i,k] of p.CAMPOS.entries())campos[m.id][k]=campo(fila,etiquetas[i],d.borrador.modulos[m.id]?.[k]);detalle.append(fila);}form.append(detalle);
  }
+ const propuesta=p.recomendadas(a);
+ function rellenar(reemplazar=false){
+  let n=0;
+  const poner=(input,valor)=>{if(valor!=null&&(reemplazar||input.value==="")){input.value=(valor/100).toFixed(2);n++;}};
+  poner(inicial,propuesta.minimos.inicial);poner(mensual,propuesta.minimos.mensual);
+  for(const [id,fila] of Object.entries(campos))for(const [k,input] of Object.entries(fila))poner(input,propuesta.modulos[id]?.[k]);
+  estado.textContent=n+" campos cargados con la propuesta inicial. Revisa y guarda el borrador; no se ha publicado ni guardado automáticamente.";
+ }
+ const herramientas=e("div");herramientas.className="herramientas";
+ const completar=e("button","Completar campos vacíos con tarifas recomendadas"),restaurar=e("button","Reemplazar por propuesta inicial");
+ completar.type=restaurar.type="button";
+ completar.addEventListener("click",()=>rellenar(false));restaurar.addEventListener("click",()=>{if(confirm("¿Reemplazar los mínimos y las tarifas del editor por la propuesta inicial? Los precios publicados no cambian."))rellenar(true);});
+ herramientas.append(completar,restaurar);form.prepend(e("p","Propuesta inicial revisable: $750 implementación y $149 mensual de mínimos; las funciones básicas conservan los valores acordados. Los restantes importes son sugerencias. Guarda el borrador antes de publicar."),herramientas);
+ if(d.version===0&&inicial.value===""&&mensual.value===""&&Object.values(campos).every(fila=>Object.values(fila).every(i=>i.value==="")))rellenar(false);
  const controles=e("div");controles.className="herramientas";const guardar=e("button","Guardar borrador"),publicar=e("button","Publicar tarifas"),retirar=e("button","Retirar publicación");for(const b of [guardar,publicar,retirar])b.type="button";retirar.disabled=!d.publicacion;controles.append(guardar,publicar,retirar);form.append(controles);
  function config(){return {minimos:{inicial:leer(inicial.value),mensual:leer(mensual.value)},modulos:Object.fromEntries(Object.entries(campos).map(([id,f])=>[id,Object.fromEntries(Object.entries(f).map(([k,v])=>[k,leer(v.value)]))]))};}
- async function guardarAccion(accion){try{const c=config();if(!p.validar(a,c,accion==="publicar"))throw Error("Para publicar, define ambos mínimos y al menos una tarifa válida.");if(accion!=="guardar"&&!confirm(accion==="publicar"?"¿Publicar estas tarifas orientativas para nuevas solicitudes? Los contratos no cambian.":"¿Retirar las tarifas públicas? Los borradores y contratos se conservan."))return;for(const b of [guardar,publicar,retirar,cargar])b.disabled=true;await req({method:"PUT",body:JSON.stringify({version:d.version,accion,config:c})});await actualizar();}catch(err){estado.textContent=err.message;guardar.disabled=publicar.disabled=cargar.disabled=false;retirar.disabled=!d.publicacion;}}
+ async function guardarAccion(accion){try{const c=config();if(!p.validar(a,c,accion==="publicar"))throw Error("Para publicar, define ambos mínimos y al menos una tarifa válida.");if(accion!=="guardar"&&!confirm(accion==="publicar"?"¿Publicar estas tarifas orientativas para nuevas solicitudes? Los contratos no cambian.":"¿Retirar las tarifas públicas? Los borradores y contratos se conservan."))return;for(const b of [guardar,publicar,retirar,cargar,completar,restaurar])b.disabled=true;await req({method:"PUT",body:JSON.stringify({version:d.version,accion,config:c})});await actualizar();}catch(err){estado.textContent=err.message;guardar.disabled=publicar.disabled=cargar.disabled=completar.disabled=restaurar.disabled=false;retirar.disabled=!d.publicacion;}}
  guardar.addEventListener("click",()=>guardarAccion("guardar"));publicar.addEventListener("click",()=>guardarAccion("publicar"));retirar.addEventListener("click",()=>guardarAccion("retirar"));form.addEventListener("submit",ev=>ev.preventDefault());host.append(form);
 }
 async function actualizar(){cargar.disabled=true;estado.textContent="Consultando tarifas…";try{pintar(await req());}catch(err){estado.textContent=err.message;}finally{cargar.disabled=false;}}

@@ -4,3 +4,6 @@ El precio estándar del paquete inicial sigue siendo la referencia. El paquete r
 Aplicar migración 0031 solo tras comprobar pendientes y respaldo de D1. Hasta entonces las solicitudes y paquetes sin ajustes siguen operativos; el editor informa que no está disponible. Tras desplegar, Panel > Tarifas > Cargar tarifas > editar > Guardar borrador. Verificar precios y mínimos antes de publicar. La publicación parcial muestra importes únicamente cuando todos los ajustes necesarios están definidos y no hay adaptaciones. El catálogo, el motor y la API se prueban localmente; falta comprobar D1 y navegador.
 
 La publicación exige al menos un par de importes inicial/mensual completo y los dos mínimos. Las casillas muestran el ajuste individual cuando está disponible. Las solicitudes conservan la selección efectiva con dependencias y el desglose original; el administrador lo consulta sin recalcular contratos. Las propuestas no se guardan automáticamente.
+
+## Propuesta inicial editable
+El primer acceso a un borrador intacto rellena localmente 154 campos: mínimos $750/$149 y cuatro tarifas de los 38 módulos. No guarda ni publica sin acción del administrador. Los botones completan solo vacíos (cero cuenta como definido) o reemplazan previa confirmación. Valores de P1 acordados; P2-P4 sugeridos, sin IVA. Traducción de textos y adaptaciones se cotizan por separado.
