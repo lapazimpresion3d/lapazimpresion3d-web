@@ -530,6 +530,13 @@ function estimacionSolicitudWeb(d,publicacion){
 }
 
 // CRM: identidad explícita, sin alterar datos históricos de las solicitudes.
+const CRM_CANALES=new Set(["whatsapp","presencial","telefono","correo","instagram","facebook","otro"]);
+const CRM_DIRECCIONES=new Set(["entrante","saliente","mutua","interna"]);
+const CRM_RESULTADOS=new Set(["sin_respuesta","contactado","interesado","cotizacion_enviada","negociacion","acuerdo","no_interesado","seguimiento","otro"]);
+function interaccionCRMValida(d){
+ return !!d&&typeof d==="object"&&!Array.isArray(d)&&typeof d.id==="string"&&ID_UUID.test(d.id)&&fechaEconomicaValida(d.fecha)&&d.fecha<=hoyMensualidad()&&CRM_CANALES.has(d.canal)&&CRM_DIRECCIONES.has(d.direccion)&&CRM_RESULTADOS.has(d.resultado)&&textoWeb(d.asunto,3,160)&&textoWeb(d.detalle,3,3000)&&typeof d.folio==="string"&&d.folio.length<=40&&(d.corrige_id===null||typeof d.corrige_id==="string"&&ID_UUID.test(d.corrige_id)&&d.corrige_id!==d.id)&&typeof d.motivo_correccion==="string"&&(d.corrige_id?textoWeb(d.motivo_correccion,3,500):d.motivo_correccion==="");
+}
+
 function clienteCRMValido(d){
  return !!d&&typeof d==="object"&&!Array.isArray(d)&&textoWeb(d.nombre,2,100)&&typeof d.negocio==="string"&&d.negocio.length<=120&&typeof d.telefono==="string"&&/^(?:\d{10})?$/.test(d.telefono)&&typeof d.correo==="string"&&d.correo.length<=160&&(!d.correo||/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.correo))&&typeof d.notas==="string"&&d.notas.length<=2000&&["activo","archivado"].includes(d.estado)&&Number.isSafeInteger(d.version)&&d.version>=0&&d.version<=1000000;
 }
@@ -961,11 +968,33 @@ async function api(request,env,ctx) {
         const res=await db.prepare("INSERT INTO crm_clientes(id,nombre,negocio,telefono,correo,notas,fecha_creacion,fecha_actualizacion) VALUES (?1,?2,?3,?4,?5,?6,?7,?7) ON CONFLICT(id) DO NOTHING").bind(...args).run();
         return res.meta.changes?json({ok:true,id:d.id},201):error("Cliente ya registrado. Recarga el directorio.",409);
       }
-      const match=path.match(/^\/api\/admin\/clientes\/([0-9a-f-]{36})(?:\/(solicitudes))?$/i);
+      const match=path.match(/^\/api\/admin\/clientes\/([0-9a-f-]{36})(?:\/(solicitudes|interacciones))?$/i);
       if(!match||!ID_UUID.test(match[1]))return error("Ruta de clientes no encontrada",404);
       const id=match[1],accion=match[2];
       const c=await db.prepare("SELECT * FROM crm_clientes WHERE id=?1").bind(id).first();
       if(!c)return error("Cliente no encontrado",404);
+      if(accion==="interacciones"){
+        const tabla=await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='crm_interacciones'").first();
+        if(!tabla)return error("Aplica la migración 0034 para habilitar la bitácora.",503);
+        if(request.method==="GET"){
+          const p=paginacionCRM(url),canal=url.searchParams.get("canal")||"",resultado=url.searchParams.get("resultado")||"",archivo=url.searchParams.get("archivo")||"0";
+          if(!p||(canal&&!CRM_CANALES.has(canal))||(resultado&&!CRM_RESULTADOS.has(resultado))||!["0","1"].includes(archivo))return error("Filtro inválido",400);
+          const filas=await db.prepare("SELECT i.*,EXISTS(SELECT 1 FROM crm_interacciones j WHERE j.corrige_id=i.id) AS corregida,EXISTS(SELECT 1 FROM crm_cliente_solicitudes v WHERE v.propuesta_id=i.propuesta_id AND v.cliente_id=i.cliente_id) AS vinculada FROM crm_interacciones i WHERE i.cliente_id=?1 AND (?2='' OR i.canal=?2) AND (?3='' OR i.resultado=?3) AND (?4='1' OR NOT EXISTS(SELECT 1 FROM crm_interacciones j WHERE j.corrige_id=i.id)) AND (?5='' OR instr(lower(i.asunto),lower(?5))>0 OR instr(lower(i.detalle),lower(?5))>0 OR instr(lower(i.folio),lower(?5))>0) ORDER BY i.fecha DESC,i.fecha_registro DESC,i.id LIMIT 51 OFFSET ?6").bind(id,canal,resultado,archivo,p.buscar,p.offset).all();
+          return json({items:filas.results.slice(0,50),pagina:p.pagina,hay_mas:filas.results.length>50});
+        }
+        if(request.method==="POST"){
+          const d=await leerJson(request,12000);if(!interaccionCRMValida(d))return error("Revisa fecha, canal, resultado, asunto y detalle.",400);
+          const folio=d.folio.trim().toUpperCase(),ahora=new Date().toISOString(),args=[d.id,id,d.fecha,d.canal,d.direccion,d.resultado,d.asunto.trim(),d.detalle.trim(),folio,d.corrige_id,d.motivo_correccion.trim(),ahora];
+          // El servidor resuelve el folio solo entre solicitudes del cliente actual.
+          // Una corrección puede conservar un folio histórico desvinculado, pero no adquiere acceso a esa solicitud.
+          const res=await db.prepare("INSERT INTO crm_interacciones(id,cliente_id,fecha,canal,direccion,resultado,asunto,detalle,propuesta_id,folio,corrige_id,motivo_correccion,fecha_registro) SELECT ?1,c.id,?3,?4,?5,?6,?7,?8,q.id,?9,?10,?11,?12 FROM crm_clientes c LEFT JOIN crm_cliente_solicitudes v ON v.cliente_id=c.id AND v.propuesta_id=(SELECT id FROM quiz_propuestas WHERE folio=?9) LEFT JOIN quiz_propuestas q ON q.id=v.propuesta_id LEFT JOIN crm_interacciones anterior ON anterior.id=?10 AND anterior.cliente_id=c.id WHERE c.id=?2 AND c.estado='activo' AND (?9='' OR q.id IS NOT NULL OR anterior.folio=?9) AND (?10 IS NULL OR (anterior.id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM crm_interacciones j WHERE j.corrige_id=anterior.id))) ON CONFLICT DO NOTHING").bind(...args).run();
+          if(res.meta.changes)return json({ok:true,id:d.id},201);
+          const previo=await db.prepare("SELECT id,fecha,canal,direccion,resultado,asunto,detalle,folio,corrige_id,motivo_correccion FROM crm_interacciones WHERE id=?1 AND cliente_id=?2").bind(d.id,id).first();
+          if(previo&&["fecha","canal","direccion","resultado","corrige_id"].every(k=>previo[k]===d[k])&&previo.asunto===d.asunto.trim()&&previo.detalle===d.detalle.trim()&&previo.folio===folio&&previo.motivo_correccion===d.motivo_correccion.trim())return json({ok:true,id:d.id,repetido:true});
+          return error("No se pudo registrar: ficha archivada, folio no vinculado o interacción ya corregida. Recarga la ficha.",409);
+        }
+        return error("Método no permitido",405);
+      }
       if(!accion&&request.method==="GET"){
         const p=paginacionCRM(url);if(!p)return error("Paginación inválida",400);
         const filas=await db.prepare("SELECT q.id,q.folio,q.fecha,q.nombre,q.proyecto,q.telefono,q.estado,q.servicio_id,e.paquete,e.total_inicial,e.total_mensual,e.fecha_aceptacion,p.id AS proyecto_id,p.estado AS proyecto_estado,d.url_final,d.fecha_entrega,s.estado AS suscripcion_estado,COALESCE((SELECT SUM(importe) FROM pagos_propuesta a WHERE a.propuesta_id=q.id),0) AS pagado_inicial,COALESCE((SELECT SUM(importe) FROM pagos_mensualidad a WHERE a.propuesta_id=q.id),0) AS pagado_mensual FROM crm_cliente_solicitudes v JOIN quiz_propuestas q ON q.id=v.propuesta_id LEFT JOIN propuestas_economicas e ON e.propuesta_id=q.id LEFT JOIN proyectos_cliente p ON p.propuesta_id=q.id LEFT JOIN proyecto_entregas d ON d.proyecto_id=p.id LEFT JOIN suscripciones_cliente s ON s.propuesta_id=q.id WHERE v.cliente_id=?1 ORDER BY q.fecha DESC,q.id LIMIT 51 OFFSET ?2").bind(id,p.offset).all();
