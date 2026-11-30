@@ -1,3 +1,4 @@
+import {exportarSolicitud} from "./cotizador-intercambio.mjs";
 import catalogoComercial from "../public/js/orientacion-web.js";
 import preciosModulares from "../public/js/precios-modulares.js";
 import {clasificarReconciliacion} from "./reconciliacion-respaldos.mjs";
@@ -2070,6 +2071,8 @@ async function api(request,env,ctx) {
       }
       return error("Método no permitido",405);
     }
+    const intercambio=path.match(/^\/api\/admin\/propuestas\/([0-9a-f-]{36})\/cotizador$/i);
+    if(intercambio)return request.method==="GET"?exportarSolicitud(env.QUIZ_DB,intercambio[1],{json,error}):error("Método no permitido",405);
     const imagenSolicitud=path.match(/^\/api\/admin\/propuestas\/([0-9a-f-]{36})\/imagen\/([0-2])$/i);
     if(imagenSolicitud && request.method==='GET'){
       if(!env.COTIZACIONES_R2)return error('Almacenamiento no configurado',503);
