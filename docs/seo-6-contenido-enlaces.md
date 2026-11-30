@@ -1,0 +1,6 @@
+# SEO.6 — Enlaces internos y preguntas frecuentes
+Se incorporan 42 preguntas en 10 páginas (26 en los cinco servicios principales, 16 en galería, guía NFC, paquetes y cotizadores). Los enlaces nuevos apuntan a rutas canónicas con parámetros de servicio/giro cuando proceda. Se añadieron cinco enlaces contextuales desde inicio a preguntas frecuentes y un enlace a la galería. HTML nativo details/summary y hoja de estilo local, sin JS adicional. Se preservan formularios y enlaces existentes.
+Las respuestas se basan en textos comerciales publicados y modelo modular vigente. No cambian tarifas ni condiciones comerciales; se aclara que la estimación web es orientativa. Se mantienen las ilustraciones como ejemplos, no pedidos reales.
+No se incorpora FAQPage/QAPage para intentar conseguir resultados enriquecidos: Google limita su disponibilidad. Objetivo: responder preguntas reales y mejorar la navegación.
+Referencias: https://developers.google.com/search/docs/crawling-indexing/links-crawlable y https://developers.google.com/search/blog/2023/08/howto-faq-changes
+Verificar después de desplegar: visualización móvil y escritorio, acordeones por teclado, enlaces con parámetros y fragmentos, flujo de solicitud y conversiones. No se ha ejecutado prueba real de navegador.
