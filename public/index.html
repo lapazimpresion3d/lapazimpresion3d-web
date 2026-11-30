@@ -14,7 +14,7 @@
   <script src="js/orientacion-web.js?v=10" defer></script>
   <script src="js/turnstile.js?v=1" defer></script>
   <script src="js/quiz-negocio.js?v=20261127-turnstile1" defer></script>
-  <link rel="stylesheet" href="css/soluciones-digitales.css?v=21">
+  <link rel="stylesheet" href="css/soluciones-digitales.css?v=22">
   <script src="js/demos-config.js?v=7" defer></script>
   <script src="js/soluciones-digitales.js?v=15" defer></script>
   <script src="js/asistente-web.js?v=1" defer></script>
@@ -193,7 +193,9 @@
 
       
       
-      <h3 id="titulo-escaparate-demos">Paquetes y demostraciones interactivas</h3>
+      <details id="paquetes-demostraciones" class="paquetes-demos-desplegable" aria-labelledby="titulo-escaparate-demos" open>
+        <summary class="paquetes-demos-resumen"><h3 id="titulo-escaparate-demos">Paquetes y demostraciones interactivas</h3><span class="paquetes-demos-indicador" aria-hidden="true"></span></summary>
+        <div class="paquetes-demos-contenido">
       <p class="nota" id="aviso-revision-demos" hidden>Modo de revisión técnica.</p>
       <p class="nota capacidad-general">Los usuarios administrativos son las personas de tu negocio que acceden al panel, no los visitantes de la página. Las capacidades y funciones de cada paquete son referencias comerciales; confirmamos los módulos y cupos disponibles en tu propuesta antes de contratar.</p>
       <div class="planes-digitales planes-integrados" aria-label="Comparación de paquetes digitales y sus demostraciones">
@@ -262,6 +264,8 @@
       
       <div class="acciones demos-generales"><a class="accion accion-demo" href="https://demos.lapazimpresion3d.com/">Ver galería completa</a><a class="accion accion-panel" href="https://demos.lapazimpresion3d.com/demostraciones/configurar/">Configurar una demostración</a></div>
       <p class="nota">Explora el sistema con datos de ejemplo. Las demostraciones no generan operaciones ni cobros reales.</p>
+      </div>
+      </details>
       <details class="ventajas-suscripcion comparativa-publica" aria-labelledby="titulo-comparativa-paquetes">
         <summary class="ventajas-resumen"><h3 id="titulo-comparativa-paquetes">Comparar precios y funciones</h3><span class="servicio-indicador" aria-hidden="true"></span></summary>
         <div class="comparativa-lectura">

@@ -275,3 +275,18 @@
 #paginas-web .demo-enlaces-extra{font-size:.9rem;line-height:1.7;overflow-wrap:anywhere}
 @media(max-width:650px){#paginas-web .demo-negocios-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#paginas-web .demo-resumen{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:370px){#paginas-web .demo-paquetes-grid{grid-template-columns:minmax(0,1fr)}#paginas-web .demo-opcion-texto{padding:7px}}
+
+/* Desplegable independiente de paquetes: funciona también al regresar de las demos. */
+#paginas-web .paquetes-demos-desplegable{min-width:0;margin:16px 0 24px;border:1px solid var(--borde,#c6d4ee);border-radius:12px;background:var(--tarjeta,#fff)}
+#paginas-web .paquetes-demos-resumen{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:12px 14px;cursor:pointer;list-style:none;border-radius:12px}
+#paginas-web .paquetes-demos-resumen::-webkit-details-marker{display:none}
+#paginas-web .paquetes-demos-resumen::marker{content:""}
+#paginas-web .paquetes-demos-resumen #titulo-escaparate-demos{margin:0;font-size:clamp(1.2rem,2.6vw,1.75rem);line-height:1.25;overflow-wrap:anywhere}
+#paginas-web .paquetes-demos-resumen:focus-visible{outline-offset:-4px}
+#paginas-web .paquetes-demos-indicador{flex:0 0 28px;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:#edf2fc;color:#0f2347}
+#paginas-web .paquetes-demos-indicador::after{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-top:-4px}
+#paginas-web .paquetes-demos-desplegable[open]>.paquetes-demos-resumen{border-bottom:1px solid var(--borde,#c6d4ee);border-radius:12px 12px 0 0}
+#paginas-web .paquetes-demos-desplegable[open]>.paquetes-demos-resumen .paquetes-demos-indicador::after{transform:rotate(225deg);margin-top:4px}
+#paginas-web .paquetes-demos-contenido{min-width:0;padding:clamp(10px,2vw,16px)}
+#paginas-web .paquetes-demos-contenido>.planes-integrados{margin-top:12px}
+@media(max-width:360px){#paginas-web .paquetes-demos-resumen{padding:10px;gap:8px}#paginas-web .paquetes-demos-contenido{padding:8px}}
