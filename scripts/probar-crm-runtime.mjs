@@ -31,9 +31,9 @@ try {
  assert(readFileSync(bundle).length>0,'Bundle vacío');
  console.log('OK: compilación Wrangler dry-run con configuración aislada');
  const password='sintetica-crm',secret='secreto-sintetico-crm',base='https://crm.example.test';
- mf=new Miniflare({modules:true,scriptPath:bundle,compatibilityDate:local.compatibility_date,
+ mf=new Miniflare({workers:[{name:'crm-test',modules:true,scriptPath:bundle,compatibilityDate:local.compatibility_date,
   bindings:{ADMIN_PASSWORD:password,SESSION_SECRET:secret,ADMIN_TURNSTILE:'false',INTEGRACION_COMERCIAL_HABILITADA:'no'},
-  d1Databases:{QUIZ_DB:'crm-local-test'},r2Buckets:{COTIZACIONES_R2:'crm-local-test'}});
+  d1Databases:{QUIZ_DB:'crm-local-test'},r2Buckets:{COTIZACIONES_R2:'crm-local-test'}}]});
  const db=await mf.getD1Database('QUIZ_DB'),bucket=await mf.getR2Bucket('COTIZACIONES_R2');
  // SQLite completa sentencias, incluidos triggers; no dividir ingenuamente por punto y coma.
  const parse=spawnSync('python3',['-c',[
