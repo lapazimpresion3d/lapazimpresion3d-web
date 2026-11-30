@@ -11,7 +11,7 @@ const root=resolve('.');
 const tools=process.env.CRM_RUNTIME_TOOLS;
 assert(tools,'Define CRM_RUNTIME_TOOLS como directorio aislado de dependencias');
 const require=createRequire(join(resolve(tools),'package.json'));
-const {Miniflare}=require('miniflare');
+const {getPlatformProxy,unstable_dev}=require('wrangler');
 const temp=mkdtempSync(join(tmpdir(),'lp-crm-runtime-'));
 const config=JSON.parse(readFileSync('wrangler.json','utf8'));
 const local={name:'lp-crm-runtime-test',main:join(root,config.main),compatibility_date:config.compatibility_date,
@@ -20,7 +20,7 @@ const local={name:'lp-crm-runtime-test',main:join(root,config.main),compatibilit
  r2_buckets:[{binding:'COTIZACIONES_R2',bucket_name:'crm-local-test'}]};
 const cfg=join(temp,'wrangler.json');
 writeFileSync(cfg,JSON.stringify(local));
-let mf;
+let mf,proxy;
 try {
  const wrangler=join(resolve(tools),'node_modules','.bin','wrangler');
  const env={...process.env,WRANGLER_SEND_METRICS:'false'};
@@ -30,11 +30,15 @@ try {
  const bundle=join(temp,'bundle','index.js');
  assert(readFileSync(bundle).length>0,'Bundle vacío');
  console.log('OK: compilación Wrangler dry-run con configuración aislada');
- const password='sintetica-crm',secret='secreto-sintetico-crm',base='https://crm.example.test';
- mf=new Miniflare({workers:[{name:'crm-test',modules:true,scriptPath:bundle,compatibilityDate:local.compatibility_date,
-  bindings:{ADMIN_PASSWORD:password,SESSION_SECRET:secret,ADMIN_TURNSTILE:'false',INTEGRACION_COMERCIAL_HABILITADA:'no'},
-  d1Databases:{QUIZ_DB:'crm-local-test'},r2Buckets:{COTIZACIONES_R2:'crm-local-test'}}]});
- const db=await mf.getD1Database('QUIZ_DB'),bucket=await mf.getR2Bucket('COTIZACIONES_R2');
+ const password='sintetica-crm',secret='secreto-sintetico-crm';
+ let base;
+ // Ambas instancias usan exclusivamente la misma persistencia temporal local.
+ const persist=join(temp,'state');
+ writeFileSync(cfg,JSON.stringify({...local,vars:{ADMIN_PASSWORD:password,SESSION_SECRET:secret,ADMIN_TURNSTILE:'false',INTEGRACION_COMERCIAL_HABILITADA:'no'}}));
+ proxy=await getPlatformProxy({configPath:cfg,persist:{path:persist}});
+ const db=proxy.env.QUIZ_DB,bucket=proxy.env.COTIZACIONES_R2;
+ mf=await unstable_dev(local.main,{config:cfg,local:true,persistTo:persist,ip:'127.0.0.1',port:0,experimental:{disableExperimentalWarning:true}});
+ base='http://'+mf.address+':'+mf.port;
  // SQLite completa sentencias, incluidos triggers; no dividir ingenuamente por punto y coma.
  const parse=spawnSync('python3',['-c',[
   'import sqlite3,json,pathlib',
@@ -57,7 +61,7 @@ try {
  const exp=Date.now()+3600000,cookie='lp3d_session='+exp+'.'+hmac(hmac(secret,'admin-password:'+password),'admin-session-v2:'+exp);
  const req=async(path,status,{method='GET',body,auth=true,origin=base}={})=>{
   const headers={Origin:origin};if(auth)headers.Cookie=cookie;if(body!==undefined)headers['Content-Type']='application/json';
-  const resp=await mf.dispatchFetch(base+path,{method,headers,...(body===undefined?{}:{body:JSON.stringify(body)})});
+  const resp=await mf.fetch(base+path,{method,headers,...(body===undefined?{}:{body:JSON.stringify(body)})});
   const raw=await resp.text();
   assert.equal(resp.status,status,method+' '+path+' '+raw.slice(0,200));
   assert.equal(resp.headers.get('cache-control'),'no-store');
@@ -105,10 +109,10 @@ try {
  }
  const img='/api/admin/propuestas/'+p+'/imagen/0';
  await req(img,401,{auth:false});
- const response=await mf.dispatchFetch(base+img,{headers:{Cookie:cookie}});
+ const response=await mf.fetch(base+img,{headers:{Cookie:cookie}});
  assert.equal(response.status,200);assert.equal(response.headers.get('content-type'),'image/png');
  assert.deepEqual(Buffer.from(await response.arrayBuffer()),png);
  await req('/api/admin/propuestas/'+q+'/imagen/0',404);
  await bucket.delete(key);await req(img,404);
  console.log('OK: Worker/D1/R2 locales, CRM, concurrencia, interacciones, CSV y acceso privado a imagen');
-}finally{if(mf)await mf.dispose();rmSync(temp,{recursive:true,force:true});}
+}finally{if(mf)await mf.stop();if(proxy)await proxy.dispose();rmSync(temp,{recursive:true,force:true});}
