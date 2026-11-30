@@ -22,6 +22,12 @@ jobs:
         run: python3 scripts/probar-clientes.py
       - name: Regresión de interacciones CRM
         run: python3 scripts/probar-crm-interacciones.py
+      - name: Regresión de agenda CRM
+        run: python3 scripts/probar-crm-agenda.py
+      - name: Regresión de indicadores CRM
+        run: python3 scripts/probar-crm-indicadores.py
+      - name: Regresión de exportaciones CRM
+        run: python3 scripts/probar-crm-exportaciones.py
       - name: SQL dinámico seleccionado
         run: python3 scripts/auditar-sql-dinamico.py
   javascript:
