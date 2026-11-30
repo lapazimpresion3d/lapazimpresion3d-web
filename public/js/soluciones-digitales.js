@@ -24,7 +24,12 @@ function actualizar(){
  $('demo-resumen-plan').textContent=p.toUpperCase()+' — '+plan.nombre;
  $('demo-resultado').textContent=c.descripciones[p];
  $('demo-resumen-precio').textContent=plan.precio;
- $('demo-resumen-foto').src='images/demos/'+f.asset+'-portada.webp';
+ const foto=$('demo-resumen-foto');
+ if(n==='taqueria-el-comal'){
+  foto.sizes='(max-width: 650px) calc(100vw - 48px), 520px';
+  foto.srcset='images/demo-el-comal-480.webp 480w, images/demo-el-comal-800.webp 800w, images/demo-el-comal-1200.webp 1200w, images/demo-el-comal-1600.webp 1600w';
+  foto.src='images/demo-el-comal-480.webp';
+ }else{foto.removeAttribute('srcset');foto.removeAttribute('sizes');foto.src='images/demos/'+f.asset+'-portada.webp';}
  $('demo-resumen-logo').src='images/demos/'+f.asset+'-logo.svg'+(n==='torque-automotriz'?'?v=torque1':'');
  const activa=accesoPractica||c.verificada(n,p);
  enlace($('demo-seleccionada'),c.url(n,p),activa,false);

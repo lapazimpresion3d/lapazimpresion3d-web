@@ -17,3 +17,8 @@
 /cliente/*
   Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow
+
+# Imágenes públicas: reutilización por un día.
+/images/*
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
