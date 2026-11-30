@@ -290,3 +290,38 @@
 #paginas-web .paquetes-demos-contenido{min-width:0;padding:clamp(10px,2vw,16px)}
 #paginas-web .paquetes-demos-contenido>.planes-integrados{margin-top:12px}
 @media(max-width:360px){#paginas-web .paquetes-demos-resumen{padding:10px;gap:8px}#paginas-web .paquetes-demos-contenido{padding:8px}}
+
+/* Accesos de igual jerarquía: una sola gramática visual para las cinco subsecciones. */
+.inicio-catalogo #paginas-web :is(.paquetes-demos-desplegable,.ventajas-suscripcion,.asistente-paquetes){
+ margin:12px 0;padding:0;min-width:0;max-width:100%;border:1px solid #c6d4ee;border-radius:12px;background:#f6f9ff;box-shadow:none;color:#16203a;overflow:hidden;color-scheme:light;
+}
+.inicio-catalogo #paginas-web :is(.paquetes-demos-resumen,.ventajas-resumen,.asistente-cabecera){
+ display:grid;grid-template-columns:minmax(0,1fr) 32px;align-items:center;gap:12px;min-height:68px;padding:16px 18px;background:#edf3ff;color:#0f2347;border:0;border-radius:11px;cursor:pointer;list-style:none;
+}
+.inicio-catalogo #paginas-web :is(.paquetes-demos-resumen,.ventajas-resumen,.asistente-cabecera):hover{background:#dce8fa}
+.inicio-catalogo #paginas-web :is(.paquetes-demos-resumen,.ventajas-resumen,.asistente-cabecera):focus-visible{outline:3px solid #174ab8;outline-offset:-4px}
+.inicio-catalogo #paginas-web :is(.paquetes-demos-resumen,.ventajas-resumen,.asistente-cabecera) h3,
+.inicio-catalogo #paginas-web .paquetes-demos-resumen #titulo-escaparate-demos{
+ display:block;margin:0;padding:0;color:#0f2347;font-size:clamp(1.08rem,2.2vw,1.35rem);font-weight:800;line-height:1.3;letter-spacing:normal;overflow-wrap:anywhere;
+}
+.inicio-catalogo #paginas-web .asistente-cabecera{position:relative;display:block;padding-inline-end:62px}
+.inicio-catalogo #paginas-web .asistente-cabecera h3{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+.inicio-catalogo #paginas-web .asistente-cabecera .asistente-sobrelinea{color:#46536d;font-size:.68rem;line-height:1.3;margin:0}
+.inicio-catalogo #paginas-web :is(.paquetes-demos-indicador,.ventajas-resumen .servicio-indicador,.asistente-abrir){
+ display:grid;place-items:center;flex:none;width:32px;height:32px;min-height:0;padding:0;border:0;border-radius:50%;background:#fff;color:#174ab8;
+}
+.inicio-catalogo #paginas-web .asistente-abrir{position:absolute;right:18px;top:50%;transform:translateY(-50%)}
+.inicio-catalogo #paginas-web .asistente-abrir span{display:none}
+.inicio-catalogo #paginas-web :is(.paquetes-demos-indicador,.ventajas-resumen .servicio-indicador,.asistente-abrir)::after{content:"";width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 0 4px}
+.inicio-catalogo #paginas-web details[open]> :is(.paquetes-demos-resumen,.ventajas-resumen,.asistente-cabecera){border-bottom:1px solid #c6d4ee;border-radius:11px 11px 0 0;background:#e3edfc}
+.inicio-catalogo #paginas-web details[open]>summary :is(.paquetes-demos-indicador,.servicio-indicador,.asistente-abrir)::after{transform:rotate(225deg);margin:4px 0 0}
+.inicio-catalogo #paginas-web :is(.paquetes-demos-contenido,.comparativa-lectura,.selector-contenido,.asistente-contenido){padding:clamp(12px,2.4vw,20px)}
+.inicio-catalogo #paginas-web .ventajas-suscripcion:not(.comparativa-publica)>:not(summary){margin-inline:18px}
+.inicio-catalogo #paginas-web .ventajas-suscripcion:not(.comparativa-publica)>:last-child{margin-bottom:18px}
+/* La caja de imagen, no las dimensiones intrínsecas, gobierna las seis fichas. */
+#paginas-web .demo-negocios-grid{grid-auto-rows:1fr;align-items:stretch}
+#paginas-web .negocio-opcion .demo-opcion-foto{position:relative;display:block;width:100%;aspect-ratio:16/9;overflow:hidden;flex:none;background:#e3eaf4}
+#paginas-web .negocio-opcion .demo-opcion-foto img{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:100%;max-height:100%;aspect-ratio:auto;object-fit:cover;object-position:center}
+#paginas-web .negocio-opcion .demo-opcion-texto{flex:1;align-content:start}
+#paginas-web .demo-resumen-foto,#paginas-web .demo-portada{height:auto;aspect-ratio:16/9;object-fit:cover}
+@media(max-width:540px){.inicio-catalogo #paginas-web :is(.paquetes-demos-resumen,.ventajas-resumen,.asistente-cabecera){padding:12px;min-height:64px}.inicio-catalogo #paginas-web .asistente-cabecera{padding-inline-end:54px}.inicio-catalogo #paginas-web .asistente-abrir{right:12px}}
