@@ -49,10 +49,13 @@ jobs:
           node-version: '24'
       - name: Instalar herramientas aisladas
         run: |
-          npm install --prefix "$RUNNER_TEMP/crm-runtime" --no-save --no-package-lock wrangler@4.169.1 miniflare@5.20261127.1-beta
+          npm install --prefix "$RUNNER_TEMP/crm-runtime" --no-save --no-package-lock wrangler@4.169.1 miniflare@5.20261127.1-beta playwright@1.56.1
           npm list --prefix "$RUNNER_TEMP/crm-runtime" wrangler miniflare
+      - name: Instalar Chromium de pruebas
+        run: "$RUNNER_TEMP/crm-runtime/node_modules/.bin/playwright install --with-deps chromium"
       - name: Compilación dry-run e integración local Worker D1 R2
         env:
           CRM_RUNTIME_TOOLS: ${{ runner.temp }}/crm-runtime
           WRANGLER_SEND_METRICS: 'false'
+          CRM_BROWSER: '1'
         run: node scripts/probar-crm-runtime.mjs

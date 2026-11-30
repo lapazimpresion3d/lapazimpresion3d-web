@@ -132,4 +132,9 @@ try {
  await req('/api/admin/propuestas/'+q+'/imagen/0',404);
  await bucket.delete(key);await req(img,404);
  console.log('OK: Worker/D1/R2 locales, CRM, concurrencia, interacciones, CSV y acceso privado a imagen');
+ if(process.env.CRM_BROWSER==='1'){
+  const {chromium}=require('playwright');
+  const {probarNavegador}=await import('./probar-crm-navegador.mjs');
+  await probarNavegador({chromium,base,password,cookie});
+ }
 }finally{if(mf)await mf.stop();rmSync(temp,{recursive:true,force:true});}
