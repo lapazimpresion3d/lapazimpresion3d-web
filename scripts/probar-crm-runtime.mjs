@@ -11,7 +11,7 @@ const root=resolve('.');
 const tools=process.env.CRM_RUNTIME_TOOLS;
 assert(tools,'Define CRM_RUNTIME_TOOLS como directorio aislado de dependencias');
 const require=createRequire(join(resolve(tools),'package.json'));
-const {getPlatformProxy,unstable_dev}=require('wrangler');
+const {unstable_dev}=require('wrangler');
 const temp=mkdtempSync(join(tmpdir(),'lp-crm-runtime-'));
 const config=JSON.parse(readFileSync('wrangler.json','utf8'));
 const local={name:'lp-crm-runtime-test',main:join(root,config.main),compatibility_date:config.compatibility_date,
@@ -20,7 +20,7 @@ const local={name:'lp-crm-runtime-test',main:join(root,config.main),compatibilit
  r2_buckets:[{binding:'COTIZACIONES_R2',bucket_name:'crm-local-test'}]};
 const cfg=join(temp,'wrangler.json');
 writeFileSync(cfg,JSON.stringify(local));
-let mf,proxy;
+let mf;
 try {
  const wrangler=join(resolve(tools),'node_modules','.bin','wrangler');
  const env={...process.env,WRANGLER_SEND_METRICS:'false'};
@@ -32,13 +32,30 @@ try {
  console.log('OK: compilación Wrangler dry-run con configuración aislada');
  const password='sintetica-crm',secret='secreto-sintetico-crm';
  let base;
- // Ambas instancias usan exclusivamente la misma persistencia temporal local.
- const persist=join(temp,'state');
- writeFileSync(cfg,JSON.stringify({...local,vars:{ADMIN_PASSWORD:password,SESSION_SECRET:secret,ADMIN_TURNSTILE:'false',INTEGRACION_COMERCIAL_HABILITADA:'no'}}));
- proxy=await getPlatformProxy({configPath:cfg,persist:{path:persist}});
- const db=proxy.env.QUIZ_DB,bucket=proxy.env.COTIZACIONES_R2;
- mf=await unstable_dev(local.main,{config:cfg,local:true,persistTo:persist,ip:'127.0.0.1',port:0,experimental:{disableExperimentalWarning:true}});
+ // Un único runtime: el wrapper temporal prepara fixtures usando los mismos bindings.
+ const persist=join(temp,'state'),fixtureToken=randomUUID();
+ const wrapper=join(temp,'fixture-worker.mjs');
+ writeFileSync(wrapper,`import real from ${JSON.stringify(local.main)};
+ export {IntegracionComercial} from ${JSON.stringify(local.main)};
+ export default {async fetch(request,env,ctx){
+  if(new URL(request.url).pathname!=='/__fixture')return real.fetch(request,env,ctx);
+  if(request.method!=='POST'||request.headers.get('x-fixture-token')!==env.FIXTURE_TOKEN)return new Response(null,{status:404});
+  const d=await request.json();
+  if(d.op==='sql'){await env.QUIZ_DB.prepare(d.sql).bind(...d.args).run();}
+  else if(d.op==='put'){await env.COTIZACIONES_R2.put(d.key,Uint8Array.from(atob(d.value),c=>c.charCodeAt(0)));}
+  else if(d.op==='delete'){await env.COTIZACIONES_R2.delete(d.key);}
+  else return new Response(null,{status:400});
+  return new Response('ok');
+ }};`);
+ writeFileSync(cfg,JSON.stringify({...local,main:wrapper,assets:{...local.assets,run_worker_first:['/api/*','/__fixture']},vars:{ADMIN_PASSWORD:password,SESSION_SECRET:secret,ADMIN_TURNSTILE:'false',INTEGRACION_COMERCIAL_HABILITADA:'no',FIXTURE_TOKEN:fixtureToken}}));
+ mf=await unstable_dev(wrapper,{config:cfg,local:true,persistTo:persist,ip:'127.0.0.1',port:0,experimental:{disableExperimentalWarning:true}});
  base='http://'+mf.address+':'+mf.port;
+ const fixture=async d=>{
+  const res=await mf.fetch(base+'/__fixture',{method:'POST',headers:{'Content-Type':'application/json','x-fixture-token':fixtureToken},body:JSON.stringify(d)});
+  assert.equal(res.status,200,'Fixture '+d.op+': '+(await res.text()).slice(0,500));
+ };
+ const db={prepare:sql=>({run:()=>fixture({op:'sql',sql,args:[]}),bind:(...args)=>({run:()=>fixture({op:'sql',sql,args})})})};
+ const bucket={put:(key,value)=>fixture({op:'put',key,value:value.toString('base64')}),delete:key=>fixture({op:'delete',key})};
  // SQLite completa sentencias, incluidos triggers; no dividir ingenuamente por punto y coma.
  const parse=spawnSync('python3',['-c',[
   'import sqlite3,json,pathlib',
@@ -115,4 +132,4 @@ try {
  await req('/api/admin/propuestas/'+q+'/imagen/0',404);
  await bucket.delete(key);await req(img,404);
  console.log('OK: Worker/D1/R2 locales, CRM, concurrencia, interacciones, CSV y acceso privado a imagen');
-}finally{if(mf)await mf.stop();if(proxy)await proxy.dispose();rmSync(temp,{recursive:true,force:true});}
+}finally{if(mf)await mf.stop();rmSync(temp,{recursive:true,force:true});}
