@@ -21,19 +21,19 @@ contacto('i3','b','2','2026-11-29')
 src=(ROOT/"src/crm-indicadores.mjs").read_text()
 stmts=[json.loads(m) for m in re.findall(r'\.prepare\(("(?:(?:[^"\\])|\\.)*")\)',src)]
 summary=next(x for x in stmts if x.startswith("WITH base") and "GROUP BY etapa" in x)
-listing=next(x for x in stmts if x.startswith("WITH base") and "LIMIT 51" in x)
+listing=next(x for x in stmts if x.startswith("WITH base") and "LIMIT ?6" in x)
 r={x['etapa']:dict(x) for x in db.execute(summary,('2026-11-01','web'))}
 assert set(r)=={'nueva','cotizado','aceptada','cerrada_sin_aceptar'}
 assert sum(x['solicitudes'] for x in r.values())==4
 assert r['cotizado']['inicial']==11600 and r['aceptada']['inicial']==11600
 assert r['cerrada_sin_aceptar']['inicial']==11600
 assert r['nueva']['con_importe']==0 and r['nueva']['sin_cliente']==1
-l=[dict(x) for x in db.execute(listing,('2026-11-01','web','abiertas','',0))]
+l=[dict(x) for x in db.execute(listing,('2026-11-01','web','abiertas','',0,51))]
 assert [x['folio'] for x in l]==['F-1','F-2']
 assert l[1]['ultimo_contacto_vinculado']=='2026-11-15'
-assert len(db.execute(listing,('','qr','todos','',0)).fetchall())==1
-assert len(db.execute(listing,('','','todos','F-3',0)).fetchall())==1
-assert len(db.execute(listing,('','','todos','',50)).fetchall())==0
+assert len(db.execute(listing,('','qr','todos','',0,51)).fetchall())==1
+assert len(db.execute(listing,('','','todos','F-3',0,51)).fetchall())==1
+assert len(db.execute(listing,('','','todos','',50,51)).fetchall())==0
 assert not db.execute("PRAGMA foreign_key_check").fetchall()
 assert db.execute("PRAGMA integrity_check").fetchone()[0]=="ok"
 print("OK: cohorte, etapas excluyentes, importes, solicitudes no vinculadas, correcciones y paginación.")

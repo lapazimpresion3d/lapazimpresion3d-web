@@ -10,11 +10,30 @@ function agregar(destino,abrirCliente){
  host.append(e("summary","Indicadores comerciales y oportunidades"),body);destino.append(host);
  const periodo=sel({todos:"Todas las fechas","30":"Últimos 30 días UTC","90":"Últimos 90 días UTC"},"Fecha de registro");periodo.value="todos";
  const servicio=sel({"":"Todos los servicios"},"Servicio"),etapa=sel({abiertas:"Oportunidades abiertas",todos:"Todas las etapas",...etapas},"Etapa"),buscar=e("input");buscar.type="search";buscar.maxLength=120;buscar.placeholder="Folio, proyecto o cliente";buscar.setAttribute("aria-label","Buscar oportunidad");etapa.value="abiertas";
- let pagina=1,seq=0;
+ let pagina=1,seq=0,exportando=false;
  const recargar=()=>{pagina=1;cargar();};for(const n of [periodo,servicio,etapa])n.addEventListener("change",recargar);buscar.addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();recargar();}});
- const filtros=e("div",undefined,"herramientas");filtros.append(periodo,servicio,btn("Actualizar indicadores",recargar));
- const filtrosLista=e("div",undefined,"herramientas");filtrosLista.append(etapa,buscar,btn("Buscar",recargar));
+ const filtros=e("div",undefined,"herramientas");filtros.append(periodo,servicio,btn("Actualizar indicadores",recargar),btn("Descargar resumen CSV",()=>descargar("resumen")));
+ const filtrosLista=e("div",undefined,"herramientas");filtrosLista.append(etapa,buscar,btn("Buscar",recargar),btn("Descargar oportunidades CSV",()=>descargar("oportunidades")));
  body.append(e("p","Estado actual de solicitudes registradas en el período elegido (fecha UTC). Incluye solicitudes sin ficha. No mide tráfico web ni reconstruye cambios históricos.","metadatos"),filtros,estado,metricas,distribucion,e("h4","Seguimiento de oportunidades"),e("p","Etapa y búsqueda solo afectan la lista. Abiertas: sin aceptación y no cerradas. Última interacción: solo folio y cliente actualmente vinculados.","metadatos"),filtrosLista,lista);
+ const exportaciones=e("div",undefined,"herramientas"),estadoClientes=sel({activo:"Clientes activos",archivado:"Clientes archivados",todos:"Todos los clientes"},"Estado para exportar clientes");
+ exportaciones.append(estadoClientes,btn("Descargar directorio CSV",()=>descargar("clientes")));
+ const avisoExport=e("p","","metadatos");avisoExport.setAttribute("role","status");
+ body.append(e("h4","Exportación de información comercial"),e("p","CSV para Excel o LibreOffice. Los archivos incluyen nombres y datos económicos: guárdalos de forma privada. No incluyen teléfonos, correos, notas ni referencias de pago. Máximo 2000 registros por reporte; no se recortan silenciosamente.","metadatos"),exportaciones,avisoExport);
+ async function descargar(tipo){
+  if(exportando)return;exportando=true;avisoExport.textContent="Preparando archivo…";
+  const q=new URLSearchParams({periodo:periodo.value,servicio:servicio.value,etapa:etapa.value,buscar:buscar.value.trim(),exportar:tipo});
+  const url=tipo==="clientes"?"/api/admin/exportar-clientes-crm?"+new URLSearchParams({estado:estadoClientes.value}):ruta+"?"+q;
+  const nombre={clientes:"crm-clientes.csv",resumen:"crm-resumen-comercial.csv",oportunidades:"crm-oportunidades.csv"}[tipo];
+  try{
+   const r=await fetch(url,{credentials:"same-origin",cache:"no-store"});
+   if(!r.ok){const d=await r.json().catch(()=>({}));throw Error(d.error||"Error "+r.status);}
+   if(!/^text\/csv\b/i.test(r.headers.get("content-type")||""))throw Error("Respuesta de descarga inválida.");
+   const blob=await r.blob();if(!host.isConnected)return;
+   const enlace=e("a"),local=URL.createObjectURL(blob);enlace.href=local;enlace.download=nombre;enlace.hidden=true;
+   try{body.append(enlace);enlace.click();}finally{enlace.remove();setTimeout(()=>URL.revokeObjectURL(local),1000);}
+   avisoExport.textContent="Descarga iniciada: "+nombre;
+  }catch(err){if(host.isConnected)avisoExport.textContent=err.message;}finally{exportando=false;}
+ }
  async function cargar(){
   const n=++seq;estado.textContent="Consultando indicadores…";metricas.replaceChildren();distribucion.replaceChildren();lista.replaceChildren();
   try{const q=new URLSearchParams({periodo:periodo.value,servicio:servicio.value,etapa:etapa.value,buscar:buscar.value.trim(),pagina:String(pagina)}),r=await fetch(ruta+"?"+q,{credentials:"same-origin",cache:"no-store"}),d=await r.json();if(!r.ok)throw Error(d.error||"Error "+r.status);if(n!==seq||!host.isConnected)return;

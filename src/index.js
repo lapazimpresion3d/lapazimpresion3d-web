@@ -1,3 +1,4 @@
+import {manejarExportacionClientes} from "./crm-exportaciones.mjs";
 import {manejarIndicadores} from "./crm-indicadores.mjs";
 import {manejarAgenda} from "./crm-agenda.mjs";
 import catalogoComercial from "../public/js/orientacion-web.js";
@@ -936,6 +937,7 @@ async function api(request,env,ctx) {
     if(!await autorizado(request,env)) return error("Acceso restringido",401);
     if(!["GET","HEAD","OPTIONS"].includes(request.method) && !sameOrigin(request)) return error("Origen no autorizado",403);
     if(path==="/api/admin/sesion" && request.method==="GET") return json({ok:true});
+    if(path==="/api/admin/exportar-clientes-crm")return manejarExportacionClientes(request,env.QUIZ_DB,{error});
     if(path==="/api/admin/indicadores-crm")return manejarIndicadores(request,env.QUIZ_DB,{json,error});
     if(path==="/api/admin/agenda-crm")return manejarAgenda(request,env.QUIZ_DB,{json,error,leerJson});
     // Directorio privado. No hay alta automática ni fusión por teléfono.
