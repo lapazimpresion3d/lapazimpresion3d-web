@@ -11,11 +11,13 @@ const buscar=e("input");buscar.type="search";buscar.placeholder="Nombre, negocio
 const filtro=e("select");for(const [k,t] of [["activo","Activos"],["archivado","Archivados"],["todos","Todos"]]){const o=e("option",t);o.value=k;filtro.append(o);}
 const actualizar=btn("Consultar clientes",()=>{bandeja=false;modoVincular=false;pagina=1;cargarLista();}),pendientes=btn("Solicitudes sin vincular",()=>{bandeja=true;modoVincular=false;pagina=1;cargarLista();}),nuevo=btn("+ Nuevo cliente",()=>editar(null)),buscarBtn=btn("Buscar",()=>{pagina=1;cargarLista();});
 barra.append(buscar,filtro,buscarBtn,actualizar,pendientes,nuevo);box.append(barra,estado,lista,detalle);host.append(box);
+let agendaGlobal;function montarAgenda(){if(!agendaGlobal?.isConnected)agendaGlobal=globalThis.LP_CRM_AGENDA?.agregar(host,null,id=>{fichaPagina=1;abrir(id);detalle.scrollIntoView({block:'start'});});}montarAgenda();
 buscar.addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();pagina=1;cargarLista();}});filtro.addEventListener("change",()=>{bandeja=false;modoVincular=false;pagina=1;cargarLista();});
-function limpiar(){secuencia++;secuenciaFicha++;seleccion=null;altaOrigen=null;bandeja=modoVincular=false;pagina=fichaPagina=1;buscar.value="";filtro.value="activo";estado.textContent="";pendientes.textContent="Solicitudes sin vincular";lista.replaceChildren();detalle.replaceChildren();}
+function limpiar(){if(agendaGlobal){agendaGlobal.remove();}secuencia++;secuenciaFicha++;seleccion=null;altaOrigen=null;bandeja=modoVincular=false;pagina=fichaPagina=1;buscar.value="";filtro.value="activo";estado.textContent="";pendientes.textContent="Solicitudes sin vincular";lista.replaceChildren();detalle.replaceChildren();}
 function paginar(d,contenedor,fn){const nav=e("div",undefined,"herramientas");if(d.pagina>1)nav.append(btn("Anterior",()=>fn(d.pagina-1)));nav.append(e("span","Página "+d.pagina));if(d.hay_mas)nav.append(btn("Siguiente",()=>fn(d.pagina+1)));contenedor.append(nav);}
 function mensaje(err){estado.textContent=err.message;}
 async function cargarLista(){
+ montarAgenda();
  const seq=++secuencia;estado.textContent="Consultando…";lista.replaceChildren();
  try{
   const p=new URLSearchParams({buscar:buscar.value.trim(),pagina:String(pagina),estado:filtro.value}),d=await req((bandeja?"/sin-vincular":"")+"?"+p);
@@ -58,6 +60,7 @@ async function abrir(id){
   if(c.estado==="activo")acciones.append(btn("Vincular otra solicitud",()=>{bandeja=modoVincular=true;buscar.value=c.telefono||"";pagina=1;cargarLista();}));
   ficha.append(acciones);
   globalThis.LP_CRM_INTERACCIONES?.agregar(ficha,c);
+  globalThis.LP_CRM_AGENDA?.agregar(ficha,c);
   const metricas=e("div",undefined,"crm-metricas");for(const [k,v] of [["Solicitudes",t.solicitudes],["Aceptadas",t.aceptadas],["Contratado inicial",dinero(t.contratado_inicial)],["Cobrado inicial",dinero(t.pagado_inicial)],["Saldo inicial",dinero(t.contratado_inicial-t.pagado_inicial)],["Renovaciones cobradas",dinero(t.pagado_mensual)],["Mensualidad activa",dinero(t.mensualidad_activa)],["Servicios sin iniciar",t.servicios_sin_iniciar]]){const n=e("div");n.append(e("span",k,"metadatos"),e("strong",String(v)));metricas.append(n);}ficha.append(metricas,e("p","Importes con IVA, calculados desde los registros originales. No son cargos ni facturas nuevas.","metadatos"),e("h4","Solicitudes, cotizaciones y servicios"));
   for(const x of d.items){const n=e("div",undefined,"crm-registro");n.append(e("strong",x.folio+" · "+(x.proyecto||x.nombre)),e("p",x.fecha.slice(0,10)+" · "+(estados[x.estado]||x.estado)+" · "+x.servicio_id,"metadatos"));
    if(x.paquete)n.append(e("p",(x.fecha_aceptacion?"Aceptada":"Borrador")+" · "+x.paquete+" · Inicial "+dinero(x.total_inicial)+" · Mensual "+dinero(x.total_mensual)+" · Cobrado inicial "+dinero(x.pagado_inicial)+" · Renovaciones "+dinero(x.pagado_mensual)));

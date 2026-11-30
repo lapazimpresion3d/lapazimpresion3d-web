@@ -1,3 +1,4 @@
+import {manejarAgenda} from "./crm-agenda.mjs";
 import catalogoComercial from "../public/js/orientacion-web.js";
 import preciosModulares from "../public/js/precios-modulares.js";
 import {clasificarReconciliacion} from "./reconciliacion-respaldos.mjs";
@@ -934,6 +935,7 @@ async function api(request,env,ctx) {
     if(!await autorizado(request,env)) return error("Acceso restringido",401);
     if(!["GET","HEAD","OPTIONS"].includes(request.method) && !sameOrigin(request)) return error("Origen no autorizado",403);
     if(path==="/api/admin/sesion" && request.method==="GET") return json({ok:true});
+    if(path==="/api/admin/agenda-crm")return manejarAgenda(request,env.QUIZ_DB,{json,error,leerJson});
     // Directorio privado. No hay alta automática ni fusión por teléfono.
     if(path==="/api/admin/clientes"||path.startsWith("/api/admin/clientes/")){
       const db=env.QUIZ_DB;

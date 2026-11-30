@@ -7,7 +7,7 @@ ROOT=Path(__file__).resolve().parents[1]
 def main():
     files=sorted((ROOT/"migrations").glob("*.sql"))
     nums=[int(p.name.split("_")[0]) for p in files]
-    assert nums==list(range(1,35)), f"Secuencia inesperada: {nums}"
+    assert nums==list(range(1,36)), f"Secuencia inesperada: {nums}"
     db=sqlite3.connect(":memory:")
     db.execute("PRAGMA foreign_keys=ON")
     for p in files:
@@ -21,7 +21,7 @@ def main():
     for t in ("servicio_informes_mensuales","servicio_retencion_copias","servicio_recuperaciones","servicio_reconciliaciones_respaldos"):
         assert db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(t,)).fetchone(),t
     # Prepare literal SQL from the Worker, without executing mutations.
-    source=(ROOT/"src/index.js").read_text(encoding="utf-8")
+    source="\n".join((ROOT/p).read_text(encoding="utf-8") for p in ("src/index.js","src/crm-agenda.mjs"))
     import json
     passed=0
     failures=[]
@@ -42,4 +42,6 @@ def main():
     print(f"Migraciones: {len(files)}; SQL literal preparado: {passed}; errores: {len(failures)}")
     print("No cubre SQL dinámico, semántica de datos, RPC, R2 ni D1 remoto.")
     if failures: raise SystemExit(1)
+    import runpy
+    runpy.run_path(str(ROOT/"scripts/probar-crm-agenda.py"),run_name="__main__")
 if __name__=="__main__": main()
