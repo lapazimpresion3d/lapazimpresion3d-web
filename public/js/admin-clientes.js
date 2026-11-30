@@ -12,12 +12,13 @@ const filtro=e("select");for(const [k,t] of [["activo","Activos"],["archivado","
 const actualizar=btn("Consultar clientes",()=>{bandeja=false;modoVincular=false;pagina=1;cargarLista();}),pendientes=btn("Solicitudes sin vincular",()=>{bandeja=true;modoVincular=false;pagina=1;cargarLista();}),nuevo=btn("+ Nuevo cliente",()=>editar(null)),buscarBtn=btn("Buscar",()=>{pagina=1;cargarLista();});
 barra.append(buscar,filtro,buscarBtn,actualizar,pendientes,nuevo);box.append(barra,estado,lista,detalle);host.append(box);
 let agendaGlobal;function montarAgenda(){if(!agendaGlobal?.isConnected)agendaGlobal=globalThis.LP_CRM_AGENDA?.agregar(host,null,id=>{fichaPagina=1;abrir(id);detalle.scrollIntoView({block:'start'});});}montarAgenda();
+let indicadores;function montarIndicadores(){if(!indicadores?.isConnected)indicadores=globalThis.LP_CRM_INDICADORES?.agregar(host,id=>{fichaPagina=1;abrir(id);detalle.scrollIntoView({block:'start'});});}montarIndicadores();
 buscar.addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();pagina=1;cargarLista();}});filtro.addEventListener("change",()=>{bandeja=false;modoVincular=false;pagina=1;cargarLista();});
-function limpiar(){if(agendaGlobal){agendaGlobal.remove();}secuencia++;secuenciaFicha++;seleccion=null;altaOrigen=null;bandeja=modoVincular=false;pagina=fichaPagina=1;buscar.value="";filtro.value="activo";estado.textContent="";pendientes.textContent="Solicitudes sin vincular";lista.replaceChildren();detalle.replaceChildren();}
+function limpiar(){if(indicadores)indicadores.remove();if(agendaGlobal){agendaGlobal.remove();}secuencia++;secuenciaFicha++;seleccion=null;altaOrigen=null;bandeja=modoVincular=false;pagina=fichaPagina=1;buscar.value="";filtro.value="activo";estado.textContent="";pendientes.textContent="Solicitudes sin vincular";lista.replaceChildren();detalle.replaceChildren();}
 function paginar(d,contenedor,fn){const nav=e("div",undefined,"herramientas");if(d.pagina>1)nav.append(btn("Anterior",()=>fn(d.pagina-1)));nav.append(e("span","Página "+d.pagina));if(d.hay_mas)nav.append(btn("Siguiente",()=>fn(d.pagina+1)));contenedor.append(nav);}
 function mensaje(err){estado.textContent=err.message;}
 async function cargarLista(){
- montarAgenda();
+ montarAgenda();montarIndicadores();
  const seq=++secuencia;estado.textContent="Consultando…";lista.replaceChildren();
  try{
   const p=new URLSearchParams({buscar:buscar.value.trim(),pagina:String(pagina),estado:filtro.value}),d=await req((bandeja?"/sin-vincular":"")+"?"+p);

@@ -21,7 +21,7 @@ def main():
     for t in ("servicio_informes_mensuales","servicio_retencion_copias","servicio_recuperaciones","servicio_reconciliaciones_respaldos"):
         assert db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(t,)).fetchone(),t
     # Prepare literal SQL from the Worker, without executing mutations.
-    source="\n".join((ROOT/p).read_text(encoding="utf-8") for p in ("src/index.js","src/crm-agenda.mjs"))
+    source="\n".join((ROOT/p).read_text(encoding="utf-8") for p in ("src/index.js","src/crm-agenda.mjs","src/crm-indicadores.mjs"))
     import json
     passed=0
     failures=[]
@@ -44,4 +44,5 @@ def main():
     if failures: raise SystemExit(1)
     import runpy
     runpy.run_path(str(ROOT/"scripts/probar-crm-agenda.py"),run_name="__main__")
+    runpy.run_path(str(ROOT/"scripts/probar-crm-indicadores.py"),run_name="__main__")
 if __name__=="__main__": main()
