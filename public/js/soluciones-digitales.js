@@ -25,6 +25,8 @@ function actualizar(){
  $('demo-resultado').textContent=c.descripciones[p];
  $('demo-resumen-precio').textContent=plan.precio;
  const foto=$('demo-resumen-foto');
+ const imagen={"cafe-mirador":[356,266,"Demostración de página web para cafetería Café Mirador"],"barberia-elite":[356,265,"Demostración de página web para Barbería Élite"],"mundo-mascotas":[356,266,"Demostración de tienda web Mundo Mascotas"],"torque-automotriz":[477,356,"Demostración de página web para taller Torque Automotriz"],"bahia-tours":[1200,800,"Demostración de página web para actividades turísticas Bahía Tours"],"taqueria-el-comal":[480,160,"Demostración de menú digital y sistema web de Taquería El Comal"]}[n];
+ if(imagen){foto.width=imagen[0];foto.height=imagen[1];foto.alt=imagen[2];}
  if(n==='taqueria-el-comal'){
   foto.sizes='(max-width: 650px) calc(100vw - 48px), 520px';
   foto.srcset='images/demo-el-comal-480.webp 480w, images/demo-el-comal-800.webp 800w, images/demo-el-comal-1200.webp 1200w, images/demo-el-comal-1600.webp 1600w';

@@ -1,14 +1,64 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://lapazimpresion3d.com/</loc></url>
-  <url><loc>https://lapazimpresion3d.com/llaveros-personalizados</loc></url>
-  <url><loc>https://lapazimpresion3d.com/soportes-qr</loc></url>
-  <url><loc>https://lapazimpresion3d.com/paginas-web</loc></url>
-  <url><loc>https://lapazimpresion3d.com/impresion-resina</loc></url>
-  <url><loc>https://lapazimpresion3d.com/impresion-3d-a-medida</loc></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url><loc>https://lapazimpresion3d.com/</loc>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/llavero-personalizado-fotografia-personas.webp</image:loc></image:image>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/llavero-recuerdo-xv-anos.webp</image:loc></image:image>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/llavero-cafeteria-postres.webp</image:loc></image:image>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/clubes-equipos.webp</image:loc></image:image>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/qr-cafe-mirador-v2.webp</image:loc></image:image>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/resina-maquetas.webp</image:loc></image:image>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/ejemplo-pieza-ajedrez.webp</image:loc></image:image>
+  </url>
+  <url><loc>https://lapazimpresion3d.com/llaveros-personalizados</loc>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/llavero-personalizado-fotografia-personas.webp</image:loc></image:image>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/llavero-recuerdo-xv-anos.webp</image:loc></image:image>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/llavero-cafeteria-postres.webp</image:loc></image:image>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/clubes-equipos.webp</image:loc></image:image>
+  </url>
+  <url><loc>https://lapazimpresion3d.com/soportes-qr</loc>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/qr-cafe-mirador-v2.webp</image:loc></image:image>
+  </url>
+  <url><loc>https://lapazimpresion3d.com/paginas-web</loc>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/demos/cafe-mirador-portada.webp</image:loc></image:image>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/demos/barberia-elite-portada.webp</image:loc></image:image>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/demos/mundo-mascotas-portada.webp</image:loc></image:image>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/demos/auto-servicio-bahia-portada.webp</image:loc></image:image>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/demos/bahia-tours-portada.webp</image:loc></image:image>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/demo-el-comal-480.webp</image:loc></image:image>
+  </url>
+  <url><loc>https://lapazimpresion3d.com/impresion-resina</loc>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/resina-maquetas.webp</image:loc></image:image>
+  </url>
+  <url><loc>https://lapazimpresion3d.com/impresion-3d-a-medida</loc>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/ejemplo-pieza-ajedrez.webp</image:loc></image:image>
+  </url>
   <url><loc>https://lapazimpresion3d.com/guia-nfc</loc></url>
   <url><loc>https://lapazimpresion3d.com/paquetes-web</loc></url>
-  <url><loc>https://lapazimpresion3d.com/ejemplos</loc></url>
+  <url><loc>https://lapazimpresion3d.com/ejemplos</loc>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/llavero-personalizado-mascotas.webp</image:loc></image:image>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/llavero-personalizado-fotografia-personas.webp</image:loc></image:image>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/llavero-personalizado-vehiculos.webp</image:loc></image:image>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/llavero-personalizado-embarcaciones.webp</image:loc></image:image>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/llavero-personalizado-fauna-naturaleza.webp</image:loc></image:image>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/llavero-personalizado-lugares-recuerdos.webp</image:loc></image:image>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/llavero-recuerdo-xv-anos.webp</image:loc></image:image>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/llavero-recuerdo-boda.webp</image:loc></image:image>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/llavero-recuerdo-cumpleanos.webp</image:loc></image:image>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/llavero-recuerdo-graduacion.webp</image:loc></image:image>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/llavero-aniversario-empresa.webp</image:loc></image:image>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/llavero-publicitario-feria-evento.webp</image:loc></image:image>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/llavero-taller-engranaje.webp</image:loc></image:image>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/llavero-taller-automovil.webp</image:loc></image:image>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/llavero-taller-piston-biela.webp</image:loc></image:image>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/llavero-taller-placa.webp</image:loc></image:image>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/llavero-taller-llave-mecanica.webp</image:loc></image:image>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/llavero-cafeteria-taza.webp</image:loc></image:image>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/llavero-cafeteria-emblema.webp</image:loc></image:image>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/llavero-cafeteria-postres.webp</image:loc></image:image>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/llavero-cafeteria-grano.webp</image:loc></image:image>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/llavero-cafeteria-cafetera-italiana.webp</image:loc></image:image>
+    <image:image><image:loc>https://lapazimpresion3d.com/images/llavero-cafeteria-mascota.webp</image:loc></image:image>
+  </url>
   <url><loc>https://lapazimpresion3d.com/cotizacion-web</loc></url>
   <url><loc>https://lapazimpresion3d.com/cotizar-impresion</loc></url>
 </urlset>

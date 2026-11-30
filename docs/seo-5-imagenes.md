@@ -1,0 +1,7 @@
+# SEO.5 — Imágenes y Google Imágenes
+- 23 diseños de galería con nombre descriptivo en español, alt contextual y dimensiones verificadas de la cabecera WebP. Los nombres antiguos siguen disponibles; nuevas rutas apuntan al mismo blob de Git, sin pérdida de calidad. Las variantes existentes de 256/512 px se utilizan en cuatro ejemplos adicionales. No se recomprimen originales.
+- Las ilustraciones no se presentan como pedidos reales. Las portadas de demostraciones tienen texto que las identifica como demos; logos redundantes, miniaturas decorativas y cabecera conservan alt vacío. El selector actualiza dimensiones y descripción junto con la imagen.
+- El sitemap principal conserva 11 páginas, incorpora el namespace de imágenes y relaciona las imágenes visibles relevantes con siete páginas. Excluye logos decorativos, QR de prueba y rutas privadas. No requiere enviar un sitemap separado.
+- La imagen preferida de siete páginas se indica en Open Graph, Twitter y WebPage.primaryImageOfPage. No se garantiza que Google la elija.
+- Verificar tras desplegar: sitemap correcto, URLs de imágenes accesibles (HTTP 200 y Content-Type image/webp), vista móvil, selector, rastreo e informes de Rendimiento de Search Console con tipo de búsqueda Imagen. No se ha medido posicionamiento ni ejecutado pruebas de navegador.
+Referencia: https://developers.google.com/search/docs/appearance/google-images?hl=es y https://developers.google.com/search/docs/crawling-indexing/sitemaps/image-sitemaps.
