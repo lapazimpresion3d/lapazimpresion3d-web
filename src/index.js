@@ -1019,7 +1019,8 @@ async function api(request,env,ctx) {
       }
       if(accion==="solicitudes"&&request.method==="DELETE"){
         const d=await leerJson(request,300);if(!ID_UUID.test(d?.propuesta_id||""))return error("Solicitud inválida",400);
-        const res=await db.prepare("DELETE FROM crm_cliente_solicitudes WHERE cliente_id=?1 AND propuesta_id=?2").bind(id,d.propuesta_id).run();
+        if(c.estado!=="activo")return error("Ficha archivada; reactívala antes de desvincular.",409);
+        const res=await db.prepare("DELETE FROM crm_cliente_solicitudes WHERE cliente_id=?1 AND propuesta_id=?2 AND EXISTS(SELECT 1 FROM crm_clientes c WHERE c.id=?1 AND c.estado='activo')").bind(id,d.propuesta_id).run();
         return res.meta.changes?json({ok:true}):error("Vínculo no encontrado.",404);
       }
       return error("Método no permitido",405);

@@ -20,7 +20,7 @@ function agregar(destino,abrirCliente){
  const avisoExport=e("p","","metadatos");avisoExport.setAttribute("role","status");
  body.append(e("h4","Exportación de información comercial"),e("p","CSV para Excel o LibreOffice. Los archivos incluyen nombres y datos económicos: guárdalos de forma privada. No incluyen teléfonos, correos, notas ni referencias de pago. Máximo 2000 registros por reporte; no se recortan silenciosamente.","metadatos"),exportaciones,avisoExport);
  async function descargar(tipo){
-  if(exportando)return;exportando=true;avisoExport.textContent="Preparando archivo…";
+  if(exportando||!host.isConnected||document.getElementById("panel")?.hidden)return;exportando=true;avisoExport.textContent="Preparando archivo…";
   const q=new URLSearchParams({periodo:periodo.value,servicio:servicio.value,etapa:etapa.value,buscar:buscar.value.trim(),exportar:tipo});
   const url=tipo==="clientes"?"/api/admin/exportar-clientes-crm?"+new URLSearchParams({estado:estadoClientes.value}):ruta+"?"+q;
   const nombre={clientes:"crm-clientes.csv",resumen:"crm-resumen-comercial.csv",oportunidades:"crm-oportunidades.csv"}[tipo];
@@ -28,15 +28,15 @@ function agregar(destino,abrirCliente){
    const r=await fetch(url,{credentials:"same-origin",cache:"no-store"});
    if(!r.ok){const d=await r.json().catch(()=>({}));throw Error(d.error||"Error "+r.status);}
    if(!/^text\/csv\b/i.test(r.headers.get("content-type")||""))throw Error("Respuesta de descarga inválida.");
-   const blob=await r.blob();if(!host.isConnected)return;
+   const blob=await r.blob();if(!(host.isConnected&&!document.getElementById('panel')?.hidden))return;
    const enlace=e("a"),local=URL.createObjectURL(blob);enlace.href=local;enlace.download=nombre;enlace.hidden=true;
    try{body.append(enlace);enlace.click();}finally{enlace.remove();setTimeout(()=>URL.revokeObjectURL(local),1000);}
    avisoExport.textContent="Descarga iniciada: "+nombre;
-  }catch(err){if(host.isConnected)avisoExport.textContent=err.message;}finally{exportando=false;}
+  }catch(err){if((host.isConnected&&!document.getElementById('panel')?.hidden))avisoExport.textContent=err.message;}finally{exportando=false;}
  }
  async function cargar(){
   const n=++seq;estado.textContent="Consultando indicadores…";metricas.replaceChildren();distribucion.replaceChildren();lista.replaceChildren();
-  try{const q=new URLSearchParams({periodo:periodo.value,servicio:servicio.value,etapa:etapa.value,buscar:buscar.value.trim(),pagina:String(pagina)}),r=await fetch(ruta+"?"+q,{credentials:"same-origin",cache:"no-store"}),d=await r.json();if(!r.ok)throw Error(d.error||"Error "+r.status);if(n!==seq||!host.isConnected)return;
+  try{const q=new URLSearchParams({periodo:periodo.value,servicio:servicio.value,etapa:etapa.value,buscar:buscar.value.trim(),pagina:String(pagina)}),r=await fetch(ruta+"?"+q,{credentials:"same-origin",cache:"no-store"}),d=await r.json();if(!r.ok)throw Error(d.error||"Error "+r.status);if(n!==seq||!(host.isConnected&&!document.getElementById('panel')?.hidden))return;
    const seleccionado=servicio.value;servicio.replaceChildren();const opciones=[["","Todos los servicios"],...d.servicios.map(x=>[x,x])];if(seleccionado&&!d.servicios.includes(seleccionado))opciones.push([seleccionado,seleccionado]);for(const [v,t] of opciones){const o=e("option",t);o.value=v;servicio.append(o);}servicio.value=seleccionado;
    const s=d.resumen;for(const [k,v] of [["Solicitudes",s.total],["Abiertas",s.abiertas],["Aceptadas",s.aceptadas],["Cerradas sin aceptación",s.cerradas_sin_aceptar],["Aceptadas / solicitudes",pct(s.aceptacion_sobre_solicitudes)],["Sin cliente vinculado",s.sin_cliente],["Abiertas con importe",s.abiertas_con_importe],["Potencial inicial",mx(s.potencial_inicial)],["Potencial mensual",mx(s.potencial_mensual)],["Aceptado inicial",mx(s.aceptado_inicial)],["Mensual acordado",mx(s.aceptado_mensual)]]){const a=e("div");a.append(e("span",k,"metadatos"),e("strong",String(v)));metricas.append(a);}
    distribucion.append(e("h4","Distribución actual por etapa"),e("p","Importes con IVA. Potencial no es ingreso ni previsión ponderada; mensual acordado no equivale a mensualidades activas o cobradas.","metadatos"));
@@ -45,7 +45,7 @@ function agregar(destino,abrirCliente){
     a.append(btn("Ver solicitud",()=>globalThis.LP_ADMIN_NAVEGACION?.solicitud(x.folio)));if(x.cliente_id&&abrirCliente)a.append(btn("Abrir ficha y agenda",()=>abrirCliente(x.cliente_id)));lista.append(a);}
    if(!d.items.length)lista.append(e("p","No hay oportunidades en este filtro.","metadatos"));
    const nav=e("div",undefined,"herramientas");if(pagina>1)nav.append(btn("Anterior",()=>{pagina--;cargar();}));nav.append(e("span","Página "+pagina));if(d.hay_mas)nav.append(btn("Siguiente",()=>{pagina++;cargar();}));lista.append(nav);estado.textContent="Indicadores actualizados"+(d.desde?" · desde "+d.desde+" UTC":".");
-  }catch(err){if(n===seq&&host.isConnected)estado.textContent=err.message;}
+  }catch(err){if(n===seq&&(host.isConnected&&!document.getElementById('panel')?.hidden))estado.textContent=err.message;}
  }
  host.addEventListener("toggle",()=>{if(host.open)cargar();});return host;
 }

@@ -12,14 +12,15 @@ function agregar(destino,cliente=null,abrirCliente=null){
  body.append(e("p","Recordatorios internos en horario de La Paz. No envía mensajes automáticos. Las tareas cerradas se conservan.","metadatos"),barra,editor,estado,lista);
  filtro.addEventListener("change",()=>{pagina=1;cargar();});
  async function cargar(){
+  if(!host.isConnected||document.getElementById("panel")?.hidden)return;
   const n=++seq;estado.textContent="Consultando agenda…";lista.replaceChildren();
-  try{const q=new URLSearchParams({filtro:filtro.value,pagina:String(pagina),cliente:cliente?.id||""}),d=await req("?"+q);if(n!==seq||!host.isConnected)return;hoy=d.hoy;
+  try{const q=new URLSearchParams({filtro:filtro.value,pagina:String(pagina),cliente:cliente?.id||""}),d=await req("?"+q);if(n!==seq||!(host.isConnected&&!document.getElementById('panel')?.hidden))return;hoy=d.hoy;
    for(const x of d.items){const a=e("article",undefined,"crm-registro");a.append(e("strong",x.asunto),e("p",[cliente?null:x.cliente_nombre,tipos[x.tipo],x.fecha,x.hora,x.vencida?"Vencida":filtros[x.estado]||x.estado].filter(Boolean).join(" · "),"metadatos"));if(x.notas)a.append(e("p",x.notas));if(x.cliente_estado==="archivado")a.append(e("p","Cliente archivado: solo consulta.","metadatos"));
     if(!cliente&&abrirCliente)a.append(btn("Abrir ficha",()=>abrirCliente(x.cliente_id)));
     if(x.estado==="pendiente"&&x.cliente_estado==="activo")a.append(btn("Editar o reprogramar",()=>editar(x)),btn("Completar",()=>cerrar(x,"completada")),btn("Cancelar tarea",()=>cerrar(x,"cancelada")));lista.append(a);}
    if(!d.items.length)lista.append(e("p","No hay tareas para este filtro.","metadatos"));
    const nav=e("div",undefined,"herramientas");if(pagina>1)nav.append(btn("Anterior",()=>{pagina--;cargar();}));nav.append(e("span","Página "+pagina));if(d.hay_mas)nav.append(btn("Siguiente",()=>{pagina++;cargar();}));lista.append(nav);estado.textContent="Agenda actualizada.";
-  }catch(err){if(n===seq&&host.isConnected)estado.textContent=err.message;}
+  }catch(err){if(n===seq&&(host.isConnected&&!document.getElementById('panel')?.hidden))estado.textContent=err.message;}
  }
  async function cerrar(x,st){if(ocupado||!confirm(st==="completada"?"¿Marcar tarea como completada?":"¿Cancelar esta tarea? Se conservará el registro."))return;ocupado=true;try{await req("",{method:"PUT",body:JSON.stringify({...x,estado:st})});editor.replaceChildren();await cargar();}catch(err){estado.textContent=err.message;}finally{ocupado=false;}}
  function editar(x){
