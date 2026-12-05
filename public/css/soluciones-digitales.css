@@ -338,3 +338,17 @@
 #paginas-web .demo-identidad .nota,#paginas-web .plan-integrado .nota{color:#46536d}
 #paginas-web .demo-identidad .demo-ejemplo,#paginas-web .demo-plan{color:#174ab8}
 @media(max-width:700px){#paginas-web .demo-cuerpo>p,#paginas-web .demo-cuerpo li{font-size:1rem;overflow-wrap:break-word}#paginas-web .demo-cuerpo li+li{margin-top:6px}}
+
+/* Cada demostración termina en su propio bloque de acciones; el espacio exterior
+   y el borde separan inequívocamente la siguiente portada. */
+#paginas-web .ejemplos-integrados{gap:24px}
+#paginas-web .ejemplo-integrado{border:1px solid #a9b9d6;border-radius:14px;box-shadow:0 3px 9px rgba(15,35,71,.08)}
+#paginas-web .demo-cuerpo{padding-bottom:16px}
+#paginas-web .demo-botones{padding:12px 10px 10px;border:1px solid #c6d4ee;border-radius:10px;background:#f1f5fc;gap:8px}
+@media(max-width:1000px){
+ #paginas-web .ejemplos-integrados{gap:30px}
+ #paginas-web .ejemplo-integrado{border-width:2px}
+ #paginas-web .demo-cuerpo{padding-bottom:18px}
+ #paginas-web .demo-botones{padding:12px 8px;gap:8px}
+}
+@media(max-width:700px){#paginas-web .planes-integrados{gap:26px}}
