@@ -4,6 +4,22 @@ import assert from 'node:assert/strict';
 export async function probarNavegador({chromium,base,password,cookie}){
  const browser=await chromium.launch({headless:true});
  try{
+  for(const colorScheme of ['light','dark'])for(const viewport of [{width:390,height:844},{width:1440,height:900}]){
+   const ctx=await browser.newContext({viewport,colorScheme});
+   try{
+    await ctx.route('**/*',route=>new URL(route.request().url()).origin===base?route.continue():route.abort());
+    const page=await ctx.newPage();
+    for(const path of ['/','/paginas-web.html']){
+     await page.goto(base+path,{waitUntil:'domcontentloaded'});
+     await page.evaluate(()=>{const s=document.querySelector('#paginas-web');for(const d of s.querySelectorAll('details'))if(d.classList.contains('servicio-desplegable')||d.id==='paquetes-demostraciones')d.open=true;});
+     const cards=page.locator('#paginas-web .ejemplo-integrado .demo-cuerpo');assert.equal(await cards.count(),6);
+     const colors=await cards.evaluateAll(nodes=>nodes.flatMap(n=>[...n.querySelectorAll(':scope > p, :scope > ul > li')].map(x=>({text:getComputedStyle(x).color,bg:getComputedStyle(n).backgroundColor,size:parseFloat(getComputedStyle(x).fontSize)}))));
+     assert(colors.length>=12);for(const c of colors){assert.equal(c.text,'rgb(22, 32, 58)');assert.equal(c.bg,'rgb(255, 255, 255)');assert(c.size>=16);}
+     console.log('OK contraste comercial '+path+' '+colorScheme+' '+viewport.width);
+    }
+   }finally{await ctx.close();}
+  }
+
   for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
    const context=await browser.newContext({viewport,acceptDownloads:true});
    try{
