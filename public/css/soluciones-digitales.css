@@ -352,3 +352,13 @@
  #paginas-web .demo-botones{padding:12px 8px;gap:8px}
 }
 @media(max-width:700px){#paginas-web .planes-integrados{gap:26px}}
+
+/* Identidad del negocio antes de su portada y acciones inequívocamente asociadas. */
+#paginas-web .demo-cabecera-negocio{padding:14px 12px;background:#0f2347;color:#fff;align-items:center;flex:none;min-height:80px}
+#paginas-web .demo-cabecera-negocio .demo-ejemplo{color:#fff;margin:0;font-size:1.05rem;line-height:1.35;overflow-wrap:break-word}
+#paginas-web .demo-cabecera-negocio .nota{color:#e0e8f7;margin:2px 0;line-height:1.4}
+#paginas-web .demo-cabecera-negocio .demo-plan{color:#ffc82a;margin:2px 0 0;line-height:1.4}
+#paginas-web .demo-cabecera-negocio .demo-logo{background:#fff;width:48px;height:48px}
+#paginas-web [data-negocio="torque-automotriz"] .demo-cabecera-negocio .demo-lema{color:#e0e8f7;margin:2px 0}
+#paginas-web .demo-botones .demo-acciones-titulo{color:#0f2347;font-size:1rem;font-weight:800;line-height:1.4;text-align:center;margin:0 0 4px;overflow-wrap:break-word}
+@media(max-width:1000px){#paginas-web .ejemplos-integrados{gap:32px}#paginas-web .demo-cabecera-negocio{padding:12px 10px}}
