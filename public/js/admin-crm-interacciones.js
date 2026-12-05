@@ -22,7 +22,7 @@ function agregar(ficha,c){
  async function cargar(){
   const intento=++seq;estado.textContent="Consultando interacciones…";
   try{const params=new URLSearchParams({pagina:String(pagina),buscar:buscar.value.trim(),canal:canal.value,resultado:resultado.value,archivo:archivo.checked?"1":"0"}),d=await req("?"+params);
-   if(intento!==seq||!host.isConnected)return;cargado=true;lista.replaceChildren();
+   if(intento!==seq||!(host.isConnected&&!document.getElementById('panel')?.hidden))return;cargado=true;lista.replaceChildren();
    for(const x of d.items){
     const n=e("article",undefined,"crm-registro"+(x.corregida?" crm-corregida":""));n.append(e("strong",x.asunto),e("p",x.fecha+" · "+canales[x.canal]+" · "+direcciones[x.direccion]+" · "+resultados[x.resultado],"metadatos"),e("p",x.detalle));
     if(x.folio){n.append(e("p","Solicitud: "+x.folio+(x.vinculada?"":" (vínculo histórico)"),"metadatos"));if(x.vinculada)n.append(btn("Ver solicitud",()=>globalThis.LP_ADMIN_NAVEGACION?.solicitud(x.folio)));}
@@ -33,7 +33,7 @@ function agregar(ficha,c){
    }
    if(!d.items.length)lista.append(e("p","No hay interacciones para este filtro.","metadatos"));
    const nav=e("div",undefined,"herramientas");if(pagina>1)nav.append(btn("Anterior",()=>{pagina--;cargar();}));nav.append(e("span","Página "+pagina));if(d.hay_mas)nav.append(btn("Siguiente",()=>{pagina++;cargar();}));lista.append(nav);estado.textContent="Bitácora actualizada.";
-  }catch(err){if(intento===seq&&host.isConnected)estado.textContent=err.message;}
+  }catch(err){if(intento===seq&&(host.isConnected&&!document.getElementById('panel')?.hidden))estado.textContent=err.message;}
  }
  function editar(x){
   if(editor.querySelector("form")&&!confirm("¿Descartar el formulario abierto?"))return;

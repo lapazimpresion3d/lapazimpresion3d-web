@@ -1,3 +1,6 @@
+import {manejarExportacionClientes} from "./crm-exportaciones.mjs";
+import {manejarIndicadores} from "./crm-indicadores.mjs";
+import {manejarAgenda} from "./crm-agenda.mjs";
 import catalogoComercial from "../public/js/orientacion-web.js";
 import preciosModulares from "../public/js/precios-modulares.js";
 import {clasificarReconciliacion} from "./reconciliacion-respaldos.mjs";
@@ -934,6 +937,9 @@ async function api(request,env,ctx) {
     if(!await autorizado(request,env)) return error("Acceso restringido",401);
     if(!["GET","HEAD","OPTIONS"].includes(request.method) && !sameOrigin(request)) return error("Origen no autorizado",403);
     if(path==="/api/admin/sesion" && request.method==="GET") return json({ok:true});
+    if(path==="/api/admin/exportar-clientes-crm")return manejarExportacionClientes(request,env.QUIZ_DB,{error});
+    if(path==="/api/admin/indicadores-crm")return manejarIndicadores(request,env.QUIZ_DB,{json,error});
+    if(path==="/api/admin/agenda-crm")return manejarAgenda(request,env.QUIZ_DB,{json,error,leerJson});
     // Directorio privado. No hay alta automática ni fusión por teléfono.
     if(path==="/api/admin/clientes"||path.startsWith("/api/admin/clientes/")){
       const db=env.QUIZ_DB;
@@ -1013,7 +1019,8 @@ async function api(request,env,ctx) {
       }
       if(accion==="solicitudes"&&request.method==="DELETE"){
         const d=await leerJson(request,300);if(!ID_UUID.test(d?.propuesta_id||""))return error("Solicitud inválida",400);
-        const res=await db.prepare("DELETE FROM crm_cliente_solicitudes WHERE cliente_id=?1 AND propuesta_id=?2").bind(id,d.propuesta_id).run();
+        if(c.estado!=="activo")return error("Ficha archivada; reactívala antes de desvincular.",409);
+        const res=await db.prepare("DELETE FROM crm_cliente_solicitudes WHERE cliente_id=?1 AND propuesta_id=?2 AND EXISTS(SELECT 1 FROM crm_clientes c WHERE c.id=?1 AND c.estado='activo')").bind(id,d.propuesta_id).run();
         return res.meta.changes?json({ok:true}):error("Vínculo no encontrado.",404);
       }
       return error("Método no permitido",405);

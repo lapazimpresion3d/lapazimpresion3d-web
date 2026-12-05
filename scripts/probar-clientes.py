@@ -24,7 +24,12 @@ source=(ROOT/"src/index.js").read_text()
 sql=re.search(r'const totales=await db.prepare\("(SELECT COUNT\(\*\) AS solicitudes,[^"]+)"\)',source).group(1)
 assert db.execute(sql,("a",)).fetchone()==(1,1,87000,10000,0,0,1)
 assert db.execute(sql,("b",)).fetchone()==(0,0,0,0,0,0,0)
-db.execute("DELETE FROM crm_cliente_solicitudes WHERE propuesta_id='a'")
+desvincular=re.search(r'\.prepare\("(DELETE FROM crm_cliente_solicitudes WHERE cliente_id=\?1 AND propuesta_id=\?2[^"]+)"\)',source).group(1)
+db.execute("UPDATE crm_clientes SET estado='archivado' WHERE id='a'")
+assert db.execute(desvincular,("a","a")).rowcount==0
+assert db.execute("SELECT COUNT(*) FROM crm_cliente_solicitudes").fetchone()==(1,)
+db.execute("UPDATE crm_clientes SET estado='activo' WHERE id='a'")
+assert db.execute(desvincular,("a","a")).rowcount==1
 assert db.execute("SELECT total_inicial FROM propuestas_economicas WHERE propuesta_id='a'").fetchone()==(87000,)
 assert db.execute("SELECT importe FROM pagos_propuesta WHERE propuesta_id='a'").fetchone()==(10000,)
 db.execute("INSERT INTO crm_cliente_solicitudes VALUES ('b','a','2026-11-29')")
